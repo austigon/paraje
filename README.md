@@ -18,7 +18,7 @@ Browser: index.html + MapLibre GL + pmtiles ── HTTP range requests ───
 - **Lookups.** A tap reads the feature under it from the tiles already loaded, so the answer is instant and works without calling BLM. With GPS on, the panel follows your position and warns when you're too close to a boundary for GPS to be sure. Below zoom 10, small parcels are simplified away and the panel says so.
 - **Layout.** In landscape, a narrow scrollable column on the left holds the title, a "light off" toggle (dark mode), the legend, the lookup panel and About, and the map fills the rest. Portrait phones get a full-screen map with a bottom sheet.
 - **Share links.** The URL holds the map view and a pin (`#map=13/43.0/-117.5&pin=43.0,-117.5`).
-- **Base maps.** Five, switched from the layers button on the map, keys 1–5, or by holding the eye button or Space to peek at satellite: Topographic, Light gray and Dark gray from [Protomaps](https://protomaps.com) (OpenStreetMap data, cut to Oregon as `basemap.pmtiles` by `data/build.sh`), Shaded relief drawn by MapLibre from open elevation tiles, and Satellite from the USGS National Map. All five live in one style and switch by toggling layer groups, so switching is instant. Land colors are drawn under roads, water and labels so those stay readable, and outlines are drawn only where the land manager changes.
+- **Base maps.** Four, switched from the layers button on the map, keys 1–4, or by holding the eye button or Space to peek at satellite: Satellite from the USGS National Map (the default), Topographic and Dark gray from [Protomaps](https://protomaps.com) (OpenStreetMap data, cut to Oregon as `basemap.pmtiles` by `data/build.sh`), and Shaded relief drawn by MapLibre from open elevation tiles. "light off" switches the map to Dark gray and "light on" to Topographic, unless it's on Satellite. All four live in one style and switch by toggling layer groups, so switching is instant. Land colors are drawn under roads, water and labels so those stay readable, and outlines are drawn only where the land manager changes.
 - **Hosting.** GitHub Pages. `.github/workflows/deploy.yml` rebuilds the tiles from BLM's live data on every push and on the 1st of each month, then deploys. The tile file is never committed.
 
 There's no framework and no build step. The page is `index.html`, `style.css`, `map.js`, `basemaps.js`, `hash.js` and `land.js`, plus pinned copies of MapLibre GL 6.22.0, pmtiles 4.5.0 and @protomaps/basemaps 5.7.2 in `vendor/`. MapLibre has to be served from the same site because it starts a web worker.
@@ -64,7 +64,7 @@ npm run smoke          # needs ../oregon.pmtiles from data/build.sh
 | `index.html` | the page: header, map box, lookup panel, about |
 | `style.css` | the early-web look: Times, white, web-safe colors, square edges |
 | `map.js` | MapLibre setup, click and GPS lookups, the panel, share links |
-| `basemaps.js` | the five base maps, the layers control, keys 1–5 and peek |
+| `basemaps.js` | the four base maps, the layers control, keys 1–4 and peek |
 | `hash.js` | reading and writing values in the URL hash |
 | `land.js` | agency colors, code-to-name tables, and the BLM/USFS/ODF camping rules text |
 | `data/fetch.py` | downloads polygons from BLM (standard library only) |

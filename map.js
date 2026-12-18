@@ -29,10 +29,9 @@ const basemapUrl = new URL(override ?? "basemap.pmtiles", location.href).href;
 const haveBasemap = Boolean(override || meta.basemap);
 const styleOptions = { landUrl, basemapUrl: haveBasemap ? basemapUrl : null };
 const available = BASES.filter((b) => haveBasemap || !b.vector).map((b) => b.id);
-// With the light off (and no base map in the URL), start on dark gray.
+// Start on the URL's base map, else satellite (the first).
+const startBase = initialBase(available);
 const lightOff = () => document.documentElement.dataset.light === "off";
-const startBase = !getHashParam("base") && lightOff() && available.includes("dark")
-  ? "dark" : initialBase(available);
 
 const map = new maplibregl.Map({
   container: "map",
@@ -74,8 +73,8 @@ function whenIdle(fn) {
 
 // ---- Header: light on/off, about ---------------------------------------------
 
-// "light off" darkens the page, and takes the map to dark gray when it's on the
-// default topographic look (and back again). Other base map choices are kept.
+// "light off" darkens the page and switches the map to dark gray; "light on"
+// switches it to topographic. Satellite is left as it is either way.
 const lightToggle = document.getElementById("light-toggle");
 const labelLight = () => (lightToggle.textContent = lightOff() ? "light on" : "light off");
 labelLight();
@@ -84,8 +83,9 @@ lightToggle.addEventListener("click", () => {
   try { localStorage.setItem("rumbo-light", root.dataset.light); } catch {}
   labelLight();
   if (!bases) return;
-  if (lightOff() && bases.current === "topo" && available.includes("dark")) bases.show("dark");
-  else if (!lightOff() && bases.current === "dark" && available.includes("topo")) bases.show("topo");
+  if (bases.current === "sat") return;
+  const target = lightOff() ? "dark" : "topo";
+  if (available.includes(target)) bases.show(target);
 });
 
 document.getElementById("about-link").addEventListener("click", (e) => {

@@ -1,11 +1,10 @@
-// Base maps: five looks in one style, switched by turning layer groups on and
+// Base maps: four looks in one style, switched by turning layer groups on and
 // off, so switching is instant and the map never moves or reloads.
 //
-//   1 Topographic   Protomaps light + soft hillshade
-//   2 Shaded relief hillshade, with roads and labels on top
-//   3 Light gray    Protomaps grayscale
+//   1 Satellite     USGS imagery (the default)
+//   2 Topographic   Protomaps light + soft hillshade
+//   3 Shaded relief hillshade, with roads and labels on top
 //   4 Dark gray     Protomaps dark
-//   5 Satellite     USGS imagery
 //
 // The Protomaps looks come from basemap.pmtiles (Oregon, OpenStreetMap data,
 // built by data/build.sh). Hillshade is drawn by MapLibre from open elevation
@@ -14,20 +13,20 @@
 // those stay readable.
 //
 // Switching: a layers button on the map (with live thumbnails of the current
-// spot), keys 1-5, and hold-to-peek at satellite (button, or hold Space).
+// spot), keys 1-4, and hold-to-peek at satellite (button, or hold Space).
 
 import * as maplibregl from "./vendor/maplibre-gl.mjs";
 import { AGENCIES } from "./land.js";
 import { getHashParam, setHashParam } from "./hash.js";
 
+// In key order; the first is the default for new visitors.
 export const BASES = [
+  { id: "sat", name: "Satellite", groups: ["sat"], vector: false },
   { id: "topo", name: "Topographic", groups: ["light-base", "hill-soft", "light-top"], vector: true },
   { id: "relief", name: "Shaded relief", groups: ["hill-full", "light-top"], vector: false },
-  { id: "gray", name: "Light gray", groups: ["gray-base", "gray-top"], vector: true },
   { id: "dark", name: "Dark gray", groups: ["dark-base", "dark-top"], vector: true },
-  { id: "sat", name: "Satellite", groups: ["sat"], vector: false },
 ];
-const FLAVORS = { light: "light", gray: "grayscale", dark: "dark" };
+const FLAVORS = { light: "light", dark: "dark" };
 // Base map layers that would compete with the land colors or add clutter.
 const HIDDEN = new Set(["landcover", "landuse_park", "landuse_urban_green", "pois", "address_label"]);
 // Protomaps layers below this one are base fills; the land colors go above them.
@@ -196,7 +195,7 @@ export function applyBase(map, baseId) {
 }
 
 /**
- * Wire up base map switching on `map`: the layers control, keys 1-5 and
+ * Wire up base map switching on `map`: the layers control, keys 1-4 and
  * hold-to-peek. `available` lists the base ids that can be shown.
  */
 export function setupBaseSwitching(map, { styleOptions, available, initial }) {
@@ -216,7 +215,7 @@ export function setupBaseSwitching(map, { styleOptions, available, initial }) {
   // ---- Peek: hold to see satellite (or topographic, if already on satellite)
   function peekStart() {
     if (peeking) return;
-    peeking = current === "sat" ? available[0] : "sat";
+    peeking = current === "sat" ? available.find((id) => id !== "sat") : "sat";
     show(peeking, { remember: false });
   }
   function peekEnd() {
@@ -229,7 +228,7 @@ export function setupBaseSwitching(map, { styleOptions, available, initial }) {
   const control = new BaseControl({ map, styleOptions, available, onPick: (id) => show(id), peekStart, peekEnd });
   map.addControl(control, "top-right");
 
-  // ---- Keyboard: 1-5 switch, hold Space to peek -----------------------------
+  // ---- Keyboard: 1-4 switch, hold Space to peek -----------------------------
   const typing = (e) => e.ctrlKey || e.metaKey || e.altKey || /^(INPUT|TEXTAREA|SELECT)$/.test(e.target.tagName);
   document.addEventListener("keydown", (e) => {
     if (typing(e)) return;
@@ -268,7 +267,7 @@ class BaseControl {
 
     this.button = document.createElement("button");
     this.button.type = "button";
-    this.button.title = "Base maps (keys 1–5)";
+    this.button.title = `Base maps (keys 1–${BASES.length})`;
     this.button.setAttribute("aria-label", "Base maps");
     this.button.setAttribute("aria-expanded", "false");
     this.button.innerHTML = ICON_LAYERS;

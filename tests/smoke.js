@@ -94,22 +94,24 @@ async function main() {
       await page.goto(`${BASE}#map=10/44.0/-121.3`);
       await ready(page);
       await page.locator("#map").click({ position: { x: 5, y: 5 } }); // focus the page
-      await page.keyboard.press("5");
-      assert.deepEqual(await shown(page), ["sat"]);
-      assert.match(page.url(), /base=sat/);
-      await page.keyboard.press("2");
+      assert.deepEqual(await shown(page), ["sat"], "new visitors start on satellite");
+      await page.keyboard.press("3");
       assert.ok((await shown(page)).includes("hill-full"));
+      assert.match(page.url(), /base=relief/);
       if (haveBasemap) {
         await page.keyboard.press("4");
         assert.deepEqual(await shown(page), ["dark:earth"]);
-        await page.keyboard.press("1");
+        await page.keyboard.press("2");
         assert.deepEqual(await shown(page), ["hill-soft", "light:earth"]);
-        assert.doesNotMatch(page.url(), /base=/);
+        assert.match(page.url(), /base=topo/);
       }
+      await page.keyboard.press("1");
+      assert.deepEqual(await shown(page), ["sat"]);
+      assert.doesNotMatch(page.url(), /base=/);
     });
 
     await check("hold Space to peek at satellite", async () => {
-      await page.keyboard.press("2");
+      await page.keyboard.press("3");
       await page.keyboard.down(" ");
       assert.deepEqual(await shown(page), ["sat"]);
       await page.keyboard.up(" ");
@@ -117,11 +119,12 @@ async function main() {
       assert.match(page.url(), /base=relief/);
     });
 
-    await check("layers panel lists 5 base maps with thumbnails", async () => {
+    await check("layers panel lists 4 base maps with thumbnails", async () => {
       await page.locator(".base-ctrl button").first().click();
       await page.locator(".base-panel").waitFor();
-      assert.equal(await page.locator(".base-row").count(), 5);
-      assert.equal(await page.locator(".base-row:disabled").count(), haveBasemap ? 0 : 3);
+      assert.equal(await page.locator(".base-row").count(), 4);
+      assert.equal(await page.locator(".base-row:disabled").count(), haveBasemap ? 0 : 2);
+      assert.equal(await page.locator('.base-row[data-base="gray"]').count(), 0);
       await page.waitForTimeout(1500);
       await shot(page, "base-panel");
       await page.locator('.base-row[data-base="sat"]').click();
@@ -164,17 +167,33 @@ async function main() {
       await narrow.close();
     });
 
-    await check("light off: dark page, dark gray map, remembered", async () => {
+    await check("light off/on: dark page, dark gray / topo map, satellite kept, remembered", async () => {
       const dctx = await browser.newContext({ viewport: { width: 1200, height: 900 } });
       const d = await dctx.newPage();
+      const toggle = d.locator("#light-toggle");
       await d.goto(`${BASE}#map=10/44.0/-121.3`);
       await ready(d);
-      await d.locator("#light-toggle").click();
-      assert.equal(await d.locator("#light-toggle").innerText(), "light on");
+      // On satellite (the default), the toggle leaves the map alone.
+      await toggle.click();
+      assert.equal(await toggle.innerText(), "light on");
       assert.equal(await d.evaluate(() => getComputedStyle(document.body).backgroundColor), "rgb(0, 0, 0)");
-      if (haveBasemap) assert.match(d.url(), /base=dark/);
-      await d.waitForTimeout(1000);
-      await shot(d, "light-off");
+      assert.deepEqual(await shown(d), ["sat"]);
+      await toggle.click();
+      assert.deepEqual(await shown(d), ["sat"]);
+      if (haveBasemap) {
+        // Off any other base map: light off → dark gray, light on → topographic.
+        await d.locator("#map").click({ position: { x: 5, y: 5 } });
+        await d.keyboard.press("3");
+        await toggle.click();
+        assert.match(d.url(), /base=dark/);
+        await d.waitForTimeout(1000);
+        await shot(d, "light-off");
+        await toggle.click();
+        assert.match(d.url(), /base=topo/);
+        await toggle.click();
+      } else {
+        await toggle.click();
+      }
       await d.reload();
       assert.equal(await d.evaluate(() => document.documentElement.dataset.light), "off");
       await dctx.close();

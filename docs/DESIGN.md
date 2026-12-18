@@ -24,17 +24,18 @@ Decided 2026-12-17 after comparing USGS topo, USGS relief, Esri canvases, OpenFr
 
 | Key | Base map | Source |
 |---|---|---|
-| 1 | Topographic (default) | Protomaps light + soft hillshade |
-| 2 | Shaded relief | hillshade, with Protomaps light roads and labels |
-| 3 | Light gray | Protomaps grayscale |
+| 1 | Satellite (default) | USGS imagery |
+| 2 | Topographic | Protomaps light + soft hillshade |
+| 3 | Shaded relief | hillshade, with Protomaps light roads and labels |
 | 4 | Dark gray | Protomaps dark |
-| 5 | Satellite | USGS imagery |
 
-- **Protomaps, not Esri.** The National Map viewer's Topographic, Light Gray and Dark Gray are Esri base maps. They need an ArcGIS key and Esri's terms restrict offline caching. Protomaps is OpenStreetMap data that we cut to Oregon (`basemap.pmtiles`) and host ourselves, so it needs no key and can be saved offline. One file gives three of the looks.
+Light gray (Protomaps grayscale) was dropped on 2026-12-17: too close to Topographic to earn a slot. Old `&base=gray` links fall back to the default. Satellite became key 1 and the default for new visitors at the same time.
+
+- **Protomaps, not Esri.** The National Map viewer's Topographic, Light Gray and Dark Gray are Esri base maps. They need an ArcGIS key and Esri's terms restrict offline caching. Protomaps is OpenStreetMap data that we cut to Oregon (`basemap.pmtiles`) and host ourselves, so it needs no key and can be saved offline. One file gives two of the looks.
 - Hillshade is drawn by MapLibre from open elevation tiles (AWS Terrarium, mostly USGS 3DEP). USGS's own shaded-relief tiles are missing zooms 9–11 over Oregon.
 - Land colors sit above the base fills and below roads, water and labels. Landcover, parks and POIs are hidden because they compete with the land colors.
 - Outlines are drawn only where the agency changes (BLM's dissolved layer, plus ODF parcels), not around each parcel.
-- Switching: a layers button on the map with live thumbnails of the current spot; keys 1–5; hold the eye button or Space to peek at satellite (or at topographic, when on satellite). The URL keeps `&base=`. Share links carry it.
+- Switching: a layers button on the map with live thumbnails of the current spot; keys 1–4; hold the eye button or Space to peek at satellite (or at topographic, when on satellite). The URL keeps `&base=`. Share links carry it.
 - `basemap.pmtiles` is cut at **z14 (~290 MB)**. That's the lowest zoom that still carries forest road numbers (NFD …); z13 is ~130 MB without them, and z15 ~610 MB. MapLibre overzooms past z14. GitHub Pages allows 1 GB per site; if it outgrows that, move the file to Cloudflare R2.
 
 ## Layout and light/dark
@@ -42,7 +43,7 @@ Decided 2026-12-17, modelled on online-ceramics.com's intro column.
 - **Landscape (≥700px wide, including phones held sideways):** a narrow column on the left (260–340px) with the title, "light off · about", a one-line tagline, the legend, the lookup panel, the disclaimer and About. The column scrolls on its own, and the map fills the rest of the screen.
 - **Portrait phones (≤600px):** full-screen map with a bottom sheet (see below).
 - **Narrow windows otherwise:** stacked header, map, panel, About.
-- **"light off" / "light on"** text toggle: white-on-black page and controls, remembered in `localStorage` and restored before first paint. Turning the light off also moves the map from Topographic to Dark gray (and back); any other base map choice is left alone. With the light off and no `&base=` in the URL, the map starts on Dark gray.
+- **"light off" / "light on"** text toggle: white-on-black page and controls, remembered in `localStorage` and restored before first paint. Turning the light off switches the map to Dark gray, and turning it on switches to Topographic, from whichever base map is showing, except Satellite, which is left as it is. New visitors start on Satellite whatever the light setting.
 
 ## Phone experience
 - Narrow screens: full-screen map, a thin top line `Rumbo · about`, and a plain square bottom sheet. The legend goes in the sheet's collapsed state. Desktop keeps the page layout: header, map box, panel below.
