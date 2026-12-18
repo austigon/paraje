@@ -69,6 +69,7 @@ Built 2026-12-17:
 - **Updates:** a newer pack only takes over when the page next opens (the old one is deleted then), so a session never mixes versions. Land (~50 MB) updates quietly; the base map (~290 MB) shows an "update" link, so it's never downloaded over cell data without asking.
 - Fonts and icon sprites from protomaps.github.io are saved with the packs. Satellite and elevation tiles are cached as viewed, up to 4,000 tiles.
 - `navigator.storage.persist()` is requested on save; a save that won't fit says so before starting.
+- **Checked on an iPhone 15 Pro Max (2026-12-17):** the Home Screen app keeps its own storage, so a map saved in Safari isn't there. It has to be saved from inside the Home Screen app, so the Safari view leads with that instruction. Saved that way, the map works in airplane mode. When land is missing offline, the date line says why (not saved in this app, or the saved copy couldn't be read).
 
 ## Delivery
 1. **Base:** everything above except offline. Deploy unannounced, then check on Austin's phone.
