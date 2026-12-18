@@ -30,7 +30,7 @@ Browser: MapLibre GL + pmtiles, reading tiles with HTTP range requests <──�
 - **Map:** [MapLibre GL JS](https://maplibre.org) reads only the tiles on screen, straight from those static files. Taps are answered from tiles already loaded, so they're instant and work offline.
 - **Offline:** the service worker (`sw.js`) stores the files in 4 MB pieces and answers range requests from them.
 - **Code:** no framework and no build step. MapLibre, pmtiles and the Protomaps styles are pinned copies in `vendor/`.
-- **Hosting:** GitHub Pages. `.github/workflows/deploy.yml` rebuilds the data, runs the tests and deploys. Until launch it runs only by hand.
+- **Hosting:** GitHub Pages at <https://austigon.github.io/paraje/>. `.github/workflows/deploy.yml` rebuilds the data, runs the tests and deploys on every push to `main` and on the 1st of each month.
 
 Design decisions are in [`docs/DESIGN.md`](docs/DESIGN.md).
 
