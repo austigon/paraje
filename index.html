@@ -14,6 +14,11 @@
   // Restore "light off" before the first paint, so dark mode doesn't flash white.
   try { document.documentElement.dataset.light = localStorage.getItem("paraje-light") || ""; } catch (e) {}
 </script>
+<!-- Only this site's own scripts, and only the tile servers below. Inline
+     styles are allowed for the legend swatches and MapLibre's markers. The two
+     inline scripts (dark-mode restore, file:// warning) are allowed by hash: if
+     either changes, update its hash; the smoke test fails on any CSP block. -->
+<meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self' 'sha256-1Uc9B0c2yWA5dqO1kzkKIHasc7wWXQbyYwtM2A7P0Gw=' 'sha256-To0X8FBe8z8c8ADoffe9BsLRl5nPhx7HSy4rHRM+h4I='; style-src 'self' 'unsafe-inline'; img-src 'self' data: blob: https://basemap.nationalmap.gov https://s3.amazonaws.com https://protomaps.github.io; connect-src 'self' https://basemap.nationalmap.gov https://s3.amazonaws.com https://protomaps.github.io; worker-src 'self' blob:; object-src 'none'; base-uri 'self'; form-action 'self'">
 <link rel="stylesheet" href="vendor/maplibre-gl.css">
 <link rel="stylesheet" href="style.css">
 <script src="vendor/pmtiles.js"></script>

@@ -69,7 +69,7 @@ Built 2026-12-17:
 - **Updates:** a newer pack only takes over when the page next opens (the old one is deleted then), so a session never mixes versions. Land (~50 MB) updates quietly; the base map (~290 MB) shows an "update" link, so it's never downloaded over cell data without asking.
 - Fonts and icon sprites from protomaps.github.io are saved with the packs. Satellite and elevation tiles are cached as viewed, up to 4,000 tiles.
 - `navigator.storage.persist()` is requested on save; a save that won't fit says so before starting.
-- **Checked on an iPhone 15 Pro Max (2026-12-17):** the Home Screen app keeps its own storage, so a map saved in Safari isn't there. It has to be saved from inside the Home Screen app, so the Safari view leads with that instruction. Saved that way, the map works in airplane mode. When land is missing offline, the date line says why (not saved in this app, or the saved copy couldn't be read).
+- **Checked on an iPhone (2026-12-17):** the Home Screen app keeps its own storage, so a map saved in Safari isn't there. It has to be saved from inside the Home Screen app, so the Safari view leads with that instruction. Saved that way, the map works in airplane mode. When land is missing offline, the date line says why (not saved in this app, or the saved copy couldn't be read).
 
 ## Road layer (milestone 4)
 Decided 2026-12-17 in its own design interview.
@@ -120,3 +120,13 @@ Added 2026-12-17.
 - **Everything else about the pin is in the box:** a tapped road, then the land manager title, land origin, links and rules. On phones the title stays visible when the sheet is folded.
 - **About, then Offline,** below the box. Both start open, with content right under the heading; a click on the heading folds one (▾/▸), and the nav links reopen theirs. (Folded by default was tried and dropped.)
 - **The tapped spot** is marked with black cross hairs with a white edge and an open center (a small red square at the exact point), centered on the spot. Chosen over a survey flag, boxed dot, square pin, flat teardrop, ring, target, X and tent, all drawn side by side on the three base maps; it replaced MapLibre's default red teardrop.
+
+## Security review before launch
+Done 2026-12-17, before the repo goes public.
+- **Nothing private in the repo or its history:** no keys, tokens or passwords (none are needed: every data source is public), no local paths, machine names or tailnet addresses. Commits carry the author's name and email, which become public with the repo.
+- **No HTML from data:** the page builds the panel with `textContent`-style DOM calls; map data, the URL and typed coordinates are never parsed as HTML. The only `innerHTML` uses are fixed SVG icons in the code. Outside links open with `rel="noopener"`.
+- **Content Security Policy** in a `<meta>` tag (GitHub Pages can't send headers): scripts only from the site itself plus the two inline scripts by hash; network only to the site, the USGS and AWS tile hosts and protomaps.github.io (fonts, icons). The smoke test fails on any blocked request.
+- **URL inputs:** the `?basemap=` development override was removed, so a link can't point the map at someone else's tiles. `#pin=` goes through the same Oregon check as the coordinate field. `#base=` must be a known base map.
+- **Service worker** handles only this site and the allowlisted tile hosts, and answers `?pack=` only for Paraje's own saved packs.
+- **Deploy workflow:** no permissions by default; the build job (which runs npm packages, tippecanoe and Chromium) can only read the repo, and only the deploy job can publish. Checkout doesn't keep the token. Every action is pinned to a commit, tippecanoe to a commit, and the pmtiles CLI to a SHA-256. It never runs on pull requests.
+- **Licenses:** `vendor/LICENSES.md` carries the BSD notices for MapLibre, pmtiles and the Protomaps basemaps.

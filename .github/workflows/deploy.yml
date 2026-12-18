@@ -15,50 +15,60 @@ on:
   #   - cron: "0 6 1 * *"
   workflow_dispatch:
 
-permissions:
-  contents: read
-  pages: write
-  id-token: write
+# Nothing by default; each job asks for only what it needs. The build job runs
+# downloaded code (npm packages, tippecanoe, Chromium), so it can only read.
+permissions: {}
 
 concurrency:
   group: pages
   cancel-in-progress: false
 
+# Every download and action is pinned to an exact commit or checksum, so a
+# moved tag or a tampered release can't change what runs.
 env:
   TIPPECANOE_VERSION: "2.79.0"
+  TIPPECANOE_COMMIT: 68ab8dcc229f95b8b25877697d5e8d66783af503
   PMTILES_VERSION: "1.31.2"
+  PMTILES_SHA256: 3ed7dbf4ec2e6dfe5e25b6f70d1ffc932729f93c86db353bf514dd71010a312f
 
 jobs:
   build:
     runs-on: ubuntu-latest
+    permissions:
+      contents: read
     steps:
-      - uses: actions/checkout@v7
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7
+        with:
+          persist-credentials: false # don't leave the token in .git for later steps
 
       - name: Cache tippecanoe
         id: tippecanoe
-        uses: actions/cache@v6
+        uses: actions/cache@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6
         with:
           path: ~/tippecanoe-bin
-          key: tippecanoe-${{ env.TIPPECANOE_VERSION }}-${{ runner.os }}
+          key: tippecanoe-${{ env.TIPPECANOE_COMMIT }}-${{ runner.os }}
 
       - name: Build tippecanoe
         if: steps.tippecanoe.outputs.cache-hit != 'true'
         run: |
           sudo apt-get update && sudo apt-get install -y libsqlite3-dev zlib1g-dev
           git clone --depth 1 --branch "$TIPPECANOE_VERSION" https://github.com/felt/tippecanoe.git /tmp/tippecanoe
+          test "$(git -C /tmp/tippecanoe rev-parse HEAD)" = "$TIPPECANOE_COMMIT"
           make -C /tmp/tippecanoe -j"$(nproc)" tippecanoe
           mkdir -p ~/tippecanoe-bin && cp /tmp/tippecanoe/tippecanoe ~/tippecanoe-bin/
 
       - name: Install pmtiles CLI
         run: |
           mkdir -p ~/pmtiles-bin
-          curl -sfL "https://github.com/protomaps/go-pmtiles/releases/download/v${PMTILES_VERSION}/go-pmtiles_${PMTILES_VERSION}_Linux_x86_64.tar.gz" \
-            | tar xz -C ~/pmtiles-bin pmtiles
+          curl -sfL -o /tmp/pmtiles.tgz \
+            "https://github.com/protomaps/go-pmtiles/releases/download/v${PMTILES_VERSION}/go-pmtiles_${PMTILES_VERSION}_Linux_x86_64.tar.gz"
+          echo "$PMTILES_SHA256  /tmp/pmtiles.tgz" | sha256sum -c -
+          tar xzf /tmp/pmtiles.tgz -C ~/pmtiles-bin pmtiles
 
       - name: Fetch land data, build tiles, extract base map
         run: TIPPECANOE=~/tippecanoe-bin/tippecanoe PMTILES=~/pmtiles-bin/pmtiles ./data/build.sh
 
-      - uses: actions/setup-node@v7
+      - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7
         with:
           node-version: 22
 
@@ -76,17 +86,20 @@ jobs:
             manifest.webmanifest icons vendor \
             oregon.pmtiles basemap.pmtiles data.json forests.json _site/
 
-      - uses: actions/configure-pages@v6
-      - uses: actions/upload-pages-artifact@v5
+      - uses: actions/configure-pages@45bfe0192ca1faeb007ade9deae92b16b8254a0d # v6
+      - uses: actions/upload-pages-artifact@184611a949513b20f61dfa428290541c8711cfdf # v5
         with:
           path: _site
 
   deploy:
     needs: build
     runs-on: ubuntu-latest
+    permissions:
+      pages: write # publish the site
+      id-token: write # prove to Pages that this run is from this repo
     environment:
       name: github-pages
       url: ${{ steps.deployment.outputs.page_url }}
     steps:
       - id: deployment
-        uses: actions/deploy-pages@v5
+        uses: actions/deploy-pages@368f82528645a54fb793d4d04e342629a3f51346 # v5

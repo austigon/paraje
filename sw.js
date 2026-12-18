@@ -16,7 +16,7 @@
 // Packs are written by the page (offline.js), not here, so a download shows
 // progress and can be cancelled. See docs/DESIGN.md, "Offline".
 
-const SHELL = "paraje-shell-v2";
+const SHELL = "paraje-shell-v3";
 const ASSETS = "paraje-assets"; // fonts and icon sprites from protomaps.github.io
 const TILES = "paraje-tiles"; // satellite and elevation tiles
 const MAX_TILES = 4000; // about 150-200 MB of satellite imagery
@@ -146,8 +146,10 @@ async function packInfo(cache, name) {
 
 /** Answer a (range) request for a .pmtiles file from a saved pack. */
 async function fromPack(req, name) {
-  const cache = await caches.open(name);
-  const info = (await caches.has(name)) && (await packInfo(cache, name));
+  // Only Paraje's own packs, and never create a cache just by asking for one.
+  const known = name.startsWith("paraje-pack-") && (await caches.has(name));
+  const cache = known && (await caches.open(name));
+  const info = known && (await packInfo(cache, name));
   if (!info || !info.complete) {
     // The pack is gone (removed, or cleared by the browser): use the network.
     const plain = new URL(req.url);

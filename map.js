@@ -20,7 +20,7 @@ const phone = window.matchMedia("(max-width: 600px)");
 const protocol = new pmtiles.Protocol();
 maplibregl.addProtocol("pmtiles", protocol.tile);
 
-// Base map: our Oregon cut of Protomaps, unless ?basemap=URL overrides it.
+// Base map: our Oregon cut of Protomaps.
 // Without the file, only the USGS base maps (relief, satellite) are offered.
 // data.json (written by data/build.sh) says when the data was built, whether
 // the base map file exists, and how big the files are.
@@ -36,10 +36,8 @@ meta.built ??= offline.packs.land.saved?.version.slice(0, 10);
 meta.basemap ??= offline.packs.basemap.saved?.version ?? false;
 // Saved for offline: read the map from the saved copies (see offline.js).
 const landUrl = offline.landUrl ?? new URL("oregon.pmtiles", location.href).href;
-const override = new URLSearchParams(location.search).get("basemap");
-const basemapUrl = override ? new URL(override, location.href).href
-  : offline.basemapUrl ?? new URL("basemap.pmtiles", location.href).href;
-const haveBasemap = Boolean(override || meta.basemap || offline.basemapUrl);
+const basemapUrl = offline.basemapUrl ?? new URL("basemap.pmtiles", location.href).href;
+const haveBasemap = Boolean(meta.basemap || offline.basemapUrl);
 const styleOptions = { landUrl, basemapUrl: haveBasemap ? basemapUrl : null, forests, switches: loadSwitches() };
 const available = BASES.filter((b) => haveBasemap || !b.vector).map((b) => b.id);
 // Start on the URL's base map, else satellite (the first).
@@ -266,10 +264,11 @@ function shareUrl(lngLat) {
 let shownPin = null;
 function openPin() {
   const raw = getHashParam("pin");
-  const pin = raw?.split(",").map(Number);
-  if (!pin || pin.length !== 2 || pin.some(isNaN) || raw === shownPin) return;
+  if (!raw || raw === shownPin) return;
+  // Same rules as the coordinate field: a real lat, long in Oregon, or nothing.
+  const { lngLat } = parseCoords(raw);
+  if (!lngLat) return;
   shownPin = raw;
-  const lngLat = { lat: pin[0], lng: pin[1] };
   if (!map.getBounds().contains(lngLat)) map.jumpTo({ center: lngLat, zoom: SHARE_ZOOM });
   whenIdle(() => showTapped(lngLat));
 }
@@ -472,7 +471,7 @@ setupOfflineUI({
       styleOptions.landUrl = landUrl;
       map.getSource("land")?.setUrl("pmtiles://" + landUrl);
     }
-    if (basemapUrl && styleOptions.basemapUrl && !override) {
+    if (basemapUrl && styleOptions.basemapUrl) {
       styleOptions.basemapUrl = basemapUrl;
       map.getSource("protomaps")?.setUrl("pmtiles://" + basemapUrl);
     }

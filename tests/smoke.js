@@ -53,6 +53,8 @@ async function main() {
     const errors = [], statuses = new Set();
     page.on("pageerror", (e) => errors.push(String(e)));
     page.on("console", (m) => m.type() === "error" && errors.push(m.text()));
+    await page.addInitScript(() => document.addEventListener("securitypolicyviolation",
+      (e) => console.error(`CSP blocked ${e.blockedURI || "inline"} (${e.violatedDirective})`)));
     page.on("response", (r) => r.url().endsWith(".pmtiles") && statuses.add(r.status()));
 
     for (const [name, lat, lon, expect] of SPOTS) {
@@ -79,6 +81,19 @@ async function main() {
       await fresh.goto(`${BASE}#map=8/44/-120&pin=43.80000,-121.00000`);
       await waitFor(fresh, /U.S. Forest Service/);
       await fresh.close();
+    });
+
+    await check("a bad share link is ignored, not an error", async () => {
+      for (const pin of ["Infinity,1", "40.7,-74.0", "<b>x</b>,1"]) {
+        const fresh = await ctx.newPage();
+        const problems = [];
+        fresh.on("pageerror", (e) => problems.push(String(e)));
+        await fresh.goto(`${BASE}#map=8/44/-120&pin=${encodeURIComponent(pin)}`);
+        await ready(fresh);
+        assert.equal(await fresh.locator(".tapped-pin").count(), 0, `pin shown for ${pin}`);
+        assert.deepEqual(problems, []);
+        await fresh.close();
+      }
     });
 
     await check("share link opens on its pin (pasted into open tab)", async () => {
