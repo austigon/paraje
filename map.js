@@ -112,15 +112,6 @@ document.getElementById("about-link").addEventListener("click", (e) => {
 document.getElementById("about-close").addEventListener("click", () =>
   document.body.classList.remove("about-open"));
 
-// About and Offline start folded on wide screens; on phones they're their own
-// page, always open.
-const foldable = document.querySelectorAll("#about details");
-function setFolds() { if (phone.matches) for (const d of foldable) d.open = true; }
-setFolds();
-phone.addEventListener("change", setFolds);
-for (const d of foldable) {
-  d.querySelector("summary").addEventListener("click", (e) => { if (phone.matches) e.preventDefault(); });
-}
 
 const formatDate = (iso) => new Date(iso + "T12:00:00Z").toLocaleDateString("en-US",
   { month: "short", day: "numeric", year: "numeric" });

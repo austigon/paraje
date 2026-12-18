@@ -244,11 +244,26 @@ async function main() {
       assert.equal(await page.locator(".infobox h2").count() > 0, true);
     });
 
-    await check("about and offline start folded on wide screens; the nav link opens one", async () => {
-      assert.deepEqual(await page.evaluate(() => [...document.querySelectorAll("#about details")].map((d) => d.id + ":" + d.open)),
-        ["about-text:false", "offline:false"]);
+    await check("about, then offline: open at first, a click folds one, the nav link reopens it", async () => {
+      const open = () => page.evaluate(() => [...document.querySelectorAll("#about details")].map((d) => d.id + ":" + d.open));
+      assert.deepEqual(await open(), ["about-text:true", "offline:true"]);
+      await page.locator("#offline summary").click();
+      assert.deepEqual(await open(), ["about-text:true", "offline:false"]);
       await page.locator("#offline-link").click();
-      assert.equal(await page.evaluate(() => document.getElementById("offline").open), true);
+      assert.deepEqual(await open(), ["about-text:true", "offline:true"]);
+    });
+
+    await check("left column uses only 13, 16 and 32 px text", async () => {
+      const sizes = await page.evaluate(() => {
+        const seen = new Set();
+        for (const node of document.querySelectorAll("#side *, #goto *, .base-panel *")) {
+          if ([...node.childNodes].some((c) => c.nodeType === 3 && c.textContent.trim()) || node.matches("input")) {
+            seen.add(getComputedStyle(node).fontSize);
+          }
+        }
+        return [...seen].sort();
+      });
+      assert.deepEqual(sizes.filter((x) => !["13px", "16px", "32px"].includes(x)), []);
     });
 
     await check("rules link to the official pages", async () => {

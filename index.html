@@ -51,8 +51,8 @@
 
   <section id="about">
     <p class="phone-only"><button type="button" id="about-close" class="link">← back to map</button></p>
-    <!-- Folded on wide screens; open on phones, where this is its own page. -->
-    <details id="about-text">
+    <!-- Open at first; a click on the heading folds it. -->
+    <details id="about-text" open>
     <summary><h2>About</h2></summary>
     <p>Dispersed camping on public land is free and legal for about two weeks at a time.
     Paraje (Spanish for a <i>spot</i>, often a remote one) shows where the Bureau of Land Management, the
@@ -71,7 +71,7 @@
     Check posted closures, fire restrictions and legal access before you head out.</p>
     <p class="small"><a href="https://github.com/austigon/paraje">source</a></p>
     </details>
-    <details id="offline">
+    <details id="offline" open>
       <summary><h2>Offline</h2></summary>
       <div id="offline-status"></div>
     </details>

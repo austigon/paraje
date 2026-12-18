@@ -39,6 +39,10 @@ a:hover { color: var(--text); }
 a:focus-visible { text-decoration: underline; }
 ::selection { background: navy; color: white; }
 
+/* Type: three sizes. Large 32px is the title; medium 16px is body text,
+   headings, the top links and the coordinate field; small 13px is everything
+   secondary, and the map's own controls. Two faces: Arial for headings and
+   controls, Times for reading text. */
 .arial, h2, h3 { font-family: Arial, Helvetica, sans-serif; }
 .small { font-size: 13px; }
 .gray { color: var(--muted); }
@@ -73,13 +77,13 @@ nav a, nav button { margin-right: 12px; }
 .toggle { display: none; }
 /* Small Arial, like the other controls (button.link would inherit the body font). */
 #sheet .toggle { font: 13px Arial, Helvetica, sans-serif; }
-.coords { font-family: "Courier New", monospace; }
+.coords { font-family: Arial, Helvetica, sans-serif; font-variant-numeric: tabular-nums; }
 /* 16px: smaller text makes iPhones zoom in when the field is tapped. */
 /* The coordinate field, in the map's top-left corner, sized like the map buttons. */
 .goto { margin: 10px 0 0 10px; }
 .goto-row { display: flex; }
 #coords {
-  font-size: 16px; width: 21ch; height: 29px; box-sizing: border-box;
+  font-size: 16px; width: 20ch; height: 29px; box-sizing: border-box;
   border: 1px solid var(--line); border-radius: 0; padding: 2px 4px; margin: 0;
   color: var(--text); background: var(--bg);
 }
@@ -106,8 +110,10 @@ nav a, nav button { margin-right: 12px; }
 
 #about { max-width: 640px; border-top: 1px solid var(--line); padding-top: 8px; }
 #about h2 { font-size: 16px; display: inline; }
-#about details { margin: 0 0 12px; }
-#about summary { list-style: none; cursor: pointer; margin: 4px 0; }
+#about details { margin: 0 0 16px; }
+#about summary { list-style: none; cursor: pointer; margin: 0; }
+/* Content follows its heading closely. */
+#about summary + p, #about summary + div > p:first-child { margin-top: 2px; }
 #about summary::-webkit-details-marker { display: none; }
 #about summary::after { content: " ▸"; font: 13px Arial, Helvetica, sans-serif; color: var(--muted); }
 #about details[open] > summary::after { content: " ▾"; }
@@ -142,7 +148,7 @@ body { display: flex; flex-direction: column; max-width: 1200px; }
 .base-row:disabled { color: var(--muted); cursor: default; }
 .base-row span { flex: 1; }
 .base-thumb { width: 64px; height: 44px; border: 1px solid var(--line); flex: none; background: var(--thumb); }
-kbd { font-family: "Courier New", monospace; font-size: 13px; color: var(--muted); }
+kbd { font-family: Arial, Helvetica, sans-serif; font-size: 13px; color: var(--muted); }
 .base-ctrl button { color: var(--text); }
 .base-ctrl button[aria-pressed="true"] { background: var(--text); color: var(--bg); }
 .base-ctrl button svg { display: block; margin: auto; }
@@ -153,7 +159,7 @@ body.peeking .tapped-pin { display: none; }
 .maplibregl-ctrl-group { border-radius: 0; box-shadow: none; border: 1px solid var(--line); background: var(--bg); }
 .maplibregl-ctrl-group button + button { border-top-color: var(--line); }
 :root[data-light="off"] .maplibregl-ctrl-icon { filter: invert(1); }
-.maplibregl-ctrl-attrib { font-family: Arial, Helvetica, sans-serif; }
+.maplibregl-ctrl-attrib, .maplibregl-ctrl-scale { font-family: Arial, Helvetica, sans-serif; font-size: 13px; }
 :root[data-light="off"] .maplibregl-ctrl-attrib,
 :root[data-light="off"] .maplibregl-ctrl-attrib-button { background-color: rgba(0, 0, 0, 0.7); color: #cccccc; }
 :root[data-light="off"] .maplibregl-ctrl-attrib a { color: var(--link); }
@@ -197,7 +203,7 @@ body.peeking .tapped-pin { display: none; }
     flex-wrap: nowrap; gap: 12px;
   }
   h1 { font-size: 20px; }
-  nav { font-size: 15px; white-space: nowrap; }
+  nav { white-space: nowrap; }
 
   #map {
     position: fixed; left: 0; right: 0; z-index: 1;
@@ -228,12 +234,7 @@ body.peeking .tapped-pin { display: none; }
 
 /* ---- Offline section (top of About; its own overlay page on phones) --------- */
 #offline { margin-bottom: 20px; }
-@media (max-width: 600px) {
-  /* Phones: About and Offline are always open on their own page. */
-  #about summary { cursor: default; }
-  #about summary::after { content: none; }
-  #about details[open] > summary::after { content: none; }
-}
+
 #offline-status p { margin: 6px 0; }
 
 /* ---- Road layer: key under the land legend, switches in the layers panel, tap block */
