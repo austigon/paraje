@@ -37,6 +37,13 @@ Decided 2026-12-17 after comparing USGS topo, USGS relief, Esri canvases, OpenFr
 - Switching: a layers button on the map with live thumbnails of the current spot; keys 1–5; hold the eye button or Space to peek at satellite (or at topographic, when on satellite). The URL keeps `&base=`. Share links carry it.
 - `basemap.pmtiles` is cut at **z14 (~290 MB)**. That's the lowest zoom that still carries forest road numbers (NFD …); z13 is ~130 MB without them, and z15 ~610 MB. MapLibre overzooms past z14. GitHub Pages allows 1 GB per site; if it outgrows that, move the file to Cloudflare R2.
 
+## Layout and light/dark
+Decided 2026-12-17, modelled on online-ceramics.com's intro column.
+- **Landscape (≥700px wide, including phones held sideways):** a narrow column on the left (260–340px) with the title, "light off · about", a one-line tagline, the legend, the lookup panel, the disclaimer and About. The column scrolls on its own, and the map fills the rest of the screen.
+- **Portrait phones (≤600px):** full-screen map with a bottom sheet (see below).
+- **Narrow windows otherwise:** stacked header, map, panel, About.
+- **"light off" / "light on"** text toggle: white-on-black page and controls, remembered in `localStorage` and restored before first paint. Turning the light off also moves the map from Topographic to Dark gray (and back); any other base map choice is left alone. With the light off and no `&base=` in the URL, the map starts on Dark gray.
+
 ## Phone experience
 - Narrow screens: full-screen map, a thin top line `Rumbo · about`, and a plain square bottom sheet. The legend goes in the sheet's collapsed state. Desktop keeps the page layout: header, map box, panel below.
 - GPS answers on its own: when located, the sheet shows the land under you, updates as you move, and warns when GPS accuracy is too poor near a boundary.

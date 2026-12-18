@@ -139,6 +139,47 @@ async function main() {
       assert.deepEqual(errors, [], errors.join(" | "));
     });
 
+    // ---- Layouts and light/dark ----
+    await check("landscape: scrollable column on the left, map fills the rest", async () => {
+      await page.goto(`${BASE}#map=12/43.0/-117.5&pin=43.00000,-117.50000`);
+      await waitFor(page, /Bureau of Land Management/);
+      const side = await page.locator("#side").boundingBox();
+      const map = await page.locator("#map").boundingBox();
+      assert.ok(side.width >= 250 && side.width <= 360, `column ${side.width}px wide`);
+      assert.ok(map.x > side.x + side.width, "map is right of the column");
+      assert.ok(map.width > 800 && map.height > 850, `map only ${map.width}x${map.height}`);
+      assert.equal(await page.locator("#side").evaluate((e) => getComputedStyle(e).overflowY), "auto");
+      // The page itself doesn't scroll; the column does.
+      assert.ok(await page.evaluate(() => document.documentElement.scrollHeight <= innerHeight + 1));
+      await shot(page, "landscape");
+    });
+
+    await check("narrow window stacks: header, map, then the panel", async () => {
+      const narrow = await browser.newPage({ viewport: { width: 680, height: 900 } });
+      await narrow.goto(`${BASE}#map=12/43.0/-117.5`);
+      await ready(narrow);
+      const map = await narrow.locator("#map").boundingBox();
+      const sheet = await narrow.locator("#sheet").boundingBox();
+      assert.ok(sheet.y > map.y + map.height - 1, "panel is below the map");
+      await narrow.close();
+    });
+
+    await check("light off: dark page, dark gray map, remembered", async () => {
+      const dctx = await browser.newContext({ viewport: { width: 1200, height: 900 } });
+      const d = await dctx.newPage();
+      await d.goto(`${BASE}#map=10/44.0/-121.3`);
+      await ready(d);
+      await d.locator("#light-toggle").click();
+      assert.equal(await d.locator("#light-toggle").innerText(), "light on");
+      assert.equal(await d.evaluate(() => getComputedStyle(document.body).backgroundColor), "rgb(0, 0, 0)");
+      if (haveBasemap) assert.match(d.url(), /base=dark/);
+      await d.waitForTimeout(1000);
+      await shot(d, "light-off");
+      await d.reload();
+      assert.equal(await d.evaluate(() => document.documentElement.dataset.light), "off");
+      await dctx.close();
+    });
+
     // ---- Phone, with GPS ----
     const phone = await browser.newContext({
       ...devices["Pixel 7"],

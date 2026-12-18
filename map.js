@@ -29,7 +29,10 @@ const basemapUrl = new URL(override ?? "basemap.pmtiles", location.href).href;
 const haveBasemap = Boolean(override || meta.basemap);
 const styleOptions = { landUrl, basemapUrl: haveBasemap ? basemapUrl : null };
 const available = BASES.filter((b) => haveBasemap || !b.vector).map((b) => b.id);
-const startBase = initialBase(available);
+// With the light off (and no base map in the URL), start on dark gray.
+const lightOff = () => document.documentElement.dataset.light === "off";
+const startBase = !getHashParam("base") && lightOff() && available.includes("dark")
+  ? "dark" : initialBase(available);
 
 const map = new maplibregl.Map({
   container: "map",
@@ -48,7 +51,8 @@ const geolocate = new maplibregl.GeolocateControl({
 });
 map.addControl(geolocate, "top-right");
 map.addControl(new maplibregl.ScaleControl({ unit: "imperial" }), "bottom-left");
-map.once("load", () => setupBaseSwitching(map, { styleOptions, available, initial: startBase }));
+let bases = null; // base map switcher, once the map has loaded
+map.once("load", () => { bases = setupBaseSwitching(map, { styleOptions, available, initial: startBase }); });
 
 // Phones: the map sits between the top bar and the collapsed sheet.
 const root = document.documentElement;
@@ -68,7 +72,21 @@ function whenIdle(fn) {
   else map.once("idle", fn);
 }
 
-// ---- Header: about ----------------------------------------------------------
+// ---- Header: light on/off, about ---------------------------------------------
+
+// "light off" darkens the page, and takes the map to dark gray when it's on the
+// default topographic look (and back again). Other base map choices are kept.
+const lightToggle = document.getElementById("light-toggle");
+const labelLight = () => (lightToggle.textContent = lightOff() ? "light on" : "light off");
+labelLight();
+lightToggle.addEventListener("click", () => {
+  root.dataset.light = lightOff() ? "" : "off";
+  try { localStorage.setItem("rumbo-light", root.dataset.light); } catch {}
+  labelLight();
+  if (!bases) return;
+  if (lightOff() && bases.current === "topo" && available.includes("dark")) bases.show("dark");
+  else if (!lightOff() && bases.current === "dark" && available.includes("topo")) bases.show("topo");
+});
 
 document.getElementById("about-link").addEventListener("click", (e) => {
   e.preventDefault(); // keep the map position in the URL hash

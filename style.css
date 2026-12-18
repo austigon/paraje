@@ -1,42 +1,68 @@
-/* Barebones, early-web look: Times, white, web-safe colors, square edges. */
+/* Barebones, early-web look: Times, web-safe colors, square edges.
+   Three layouts:
+     landscape   a narrow scrollable column on the left, the map filling the rest
+     phone       full-screen map, thin top line, bottom sheet (portrait phones)
+     stacked     header, map, panel, about down the page (narrow windows)
+   "light off" sets data-light="off" on <html> and swaps the color variables. */
+
+:root {
+  --bg: white;
+  --text: black;
+  --link: blue;
+  --muted: gray;
+  --line: black;
+  --warn: maroon;
+  --thumb: #eeeeee;
+  color-scheme: light;
+}
+:root[data-light="off"] {
+  --bg: black;
+  --text: white;
+  --link: #6699ff;
+  --muted: #999999;
+  --line: white;
+  --warn: #ff6666;
+  --thumb: #222222;
+  color-scheme: dark;
+}
 
 body {
   font-family: Times, "Times New Roman", serif;
   font-size: 16px;
-  color: black;
-  background: white;
+  color: var(--text);
+  background: var(--bg);
   margin: 8px;
-  max-width: 1200px;
 }
 
-a { color: blue; text-decoration: none; }
-a:hover { color: black; }
+a { color: var(--link); text-decoration: none; }
+a:hover { color: var(--text); }
 a:focus-visible { text-decoration: underline; }
 ::selection { background: navy; color: white; }
 
 .arial, h2, h3 { font-family: Arial, Helvetica, sans-serif; }
 .small { font-size: 13px; }
-.gray { color: gray; }
+.gray { color: var(--muted); }
 
 /* Buttons that look like plain links. */
 nav button, button.link {
-  font: inherit; color: blue; background: none; border: 0; padding: 0; cursor: pointer;
+  font: inherit; color: var(--link); background: none; border: 0; padding: 0; cursor: pointer;
 }
-nav button:hover, button.link:hover { color: black; }
+nav button:hover, button.link:hover { color: var(--text); }
 
 #topbar { display: flex; flex-wrap: wrap; align-items: baseline; gap: 4px 16px; }
 h1 { font-size: 32px; font-weight: normal; margin: 0; }
 nav { line-height: 1.8; }
 nav a, nav button { margin-right: 12px; }
 
+.tagline { margin: 2px 0 8px; }
 .legend { margin: 4px 0 8px; }
 .swatch {
   display: inline-block; width: 12px; height: 12px;
-  border: 1px solid black; vertical-align: -1px; margin: 0 3px 0 8px;
+  border: 1px solid var(--line); vertical-align: -1px; margin: 0 3px 0 8px;
 }
 .legend .swatch:first-child { margin-left: 0; }
 
-#map { height: 70vh; min-height: 320px; border: 1px solid black; }
+#map { height: 70vh; min-height: 320px; border: 1px solid var(--line); }
 
 #sheet { margin: 12px 0 24px; max-width: 640px; }
 #panel h2 { font-size: 16px; margin: 0 0 4px; }
@@ -47,49 +73,91 @@ nav a, nav button { margin-right: 12px; }
 .toggle { display: none; }
 .coords { font-family: "Courier New", monospace; }
 .caveat { font-style: italic; }
-.warn { color: maroon; }
+.warn { color: var(--warn); }
 .disclaimer { margin: 12px 0 0; }
 
-#about { max-width: 640px; border-top: 1px solid black; padding-top: 8px; }
+#about { max-width: 640px; border-top: 1px solid var(--line); padding-top: 8px; }
 #about h2 { font-size: 16px; }
 
 .phone-only { display: none; }
 
-/* Base map panel: opens beside the map controls. */
+/* ---- Stacked (default): the column's parts flow around the map -------------- */
+body { display: flex; flex-direction: column; max-width: 1200px; }
+#side { display: contents; }
+#topbar { order: 1; }
+.tagline { order: 2; }
+.legend { order: 3; }
+#map { order: 4; }
+#sheet { order: 5; }
+#about { order: 6; }
+
+/* ---- Base map panel: opens beside the map controls ------------------------- */
 .base-panel {
   position: absolute; top: 10px; right: 54px; z-index: 3;
-  background: white; border: 1px solid black; padding: 4px;
+  background: var(--bg); border: 1px solid var(--line); padding: 4px;
   display: flex; flex-direction: column; gap: 2px;
   font-family: Arial, Helvetica, sans-serif; font-size: 13px;
 }
 .base-row {
   display: flex; align-items: center; gap: 8px; width: 210px;
-  font: inherit; color: blue; background: white; border: 1px solid transparent;
+  font: inherit; color: var(--link); background: var(--bg); border: 1px solid transparent;
   padding: 3px; cursor: pointer; text-align: left;
 }
-.base-row:hover { color: black; }
-.base-row[aria-pressed="true"] { color: black; border-color: black; }
+.base-row:hover { color: var(--text); }
+.base-row[aria-pressed="true"] { color: var(--text); border-color: var(--line); }
 .base-row[aria-pressed="true"] span::before { content: "→ "; }
-.base-row:disabled { color: gray; cursor: default; }
+.base-row:disabled { color: var(--muted); cursor: default; }
 .base-row span { flex: 1; }
-.base-thumb { width: 64px; height: 44px; border: 1px solid black; flex: none; background: #eee; }
-kbd { font-family: "Courier New", monospace; font-size: 12px; color: gray; }
-.base-ctrl button[aria-pressed="true"] { background: black; color: white; }
+.base-thumb { width: 64px; height: 44px; border: 1px solid var(--line); flex: none; background: var(--thumb); }
+kbd { font-family: "Courier New", monospace; font-size: 12px; color: var(--muted); }
+.base-ctrl button { color: var(--text); }
+.base-ctrl button[aria-pressed="true"] { background: var(--text); color: var(--bg); }
 .base-ctrl button svg { display: block; margin: auto; }
 
-/* Square off MapLibre's controls to match. */
-.maplibregl-ctrl-group { border-radius: 0; box-shadow: none; border: 1px solid black; }
+/* ---- MapLibre's controls: square, and following light/dark ----------------- */
+.maplibregl-ctrl-group { border-radius: 0; box-shadow: none; border: 1px solid var(--line); background: var(--bg); }
+.maplibregl-ctrl-group button + button { border-top-color: var(--line); }
+:root[data-light="off"] .maplibregl-ctrl-icon { filter: invert(1); }
 .maplibregl-ctrl-attrib { font-family: Arial, Helvetica, sans-serif; }
+:root[data-light="off"] .maplibregl-ctrl-attrib,
+:root[data-light="off"] .maplibregl-ctrl-attrib-button { background-color: rgba(0, 0, 0, 0.7); color: #cccccc; }
+:root[data-light="off"] .maplibregl-ctrl-attrib a { color: var(--link); }
+:root[data-light="off"] .maplibregl-ctrl-scale { background: rgba(0, 0, 0, 0.6); color: white; border-color: white; }
 
-/* ---- Phones: full-screen map, thin top line, bottom sheet ---------------- */
+/* ---- Landscape: narrow column on the left, map fills the rest --------------- */
+@media (orientation: landscape) and (min-width: 700px) {
+  body {
+    display: grid;
+    grid-template-columns: minmax(260px, 340px) minmax(0, 1fr);
+    gap: 0 16px;
+    max-width: none;
+    height: calc(100vh - 16px);
+    height: calc(100svh - 16px);
+    overflow: hidden;
+  }
+  #side {
+    display: block;
+    min-height: 0;
+    overflow-y: auto;
+    scrollbar-width: thin;
+    padding-right: 8px;
+  }
+  #topbar { display: block; }
+  #topbar nav { margin-top: 2px; }
+  #map { height: 100%; min-height: 0; }
+  #sheet { margin: 16px 0; max-width: none; }
+  #about { max-width: none; }
+}
+
+/* ---- Phones (portrait): full-screen map, thin top line, bottom sheet -------- */
 @media (max-width: 600px) {
   body { margin: 0; overflow: hidden; }
-  .desktop-only { display: none; }
+  .desktop-only, .tagline { display: none; }
   .phone-only { display: block; }
 
   #topbar {
     position: fixed; top: 0; left: 0; right: 0; z-index: 2;
-    background: white; border-bottom: 1px solid black;
+    background: var(--bg); border-bottom: 1px solid var(--line);
     padding: 2px 8px; padding-top: max(2px, env(safe-area-inset-top));
     flex-wrap: nowrap; gap: 12px;
   }
@@ -105,7 +173,7 @@ kbd { font-family: "Courier New", monospace; font-size: 12px; color: gray; }
   #sheet {
     position: fixed; left: 0; right: 0; bottom: 0; z-index: 2;
     margin: 0; max-width: none; max-height: 33vh; overflow-y: auto;
-    background: white; border-top: 1px solid black;
+    background: var(--bg); border-top: 1px solid var(--line);
     padding: 8px; padding-bottom: max(8px, env(safe-area-inset-bottom));
   }
   #sheet.open { max-height: 70vh; }
@@ -116,7 +184,7 @@ kbd { font-family: "Courier New", monospace; font-size: 12px; color: gray; }
   #about { display: none; }
   body.about-open #about {
     display: block; position: fixed; inset: 0; z-index: 3; overflow-y: auto;
-    background: white; margin: 0; border: 0; padding: 8px;
+    background: var(--bg); margin: 0; border: 0; padding: 8px;
     padding-top: max(8px, env(safe-area-inset-top));
   }
 }
