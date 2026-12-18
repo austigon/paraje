@@ -205,6 +205,8 @@ body.peeking .tapped-pin { display: none; }
   }
   h1 { font-size: 20px; }
   nav { white-space: nowrap; }
+  /* About opens a page with About and Offline both, so one link is enough. */
+  #offline-link { display: none; }
 
   #map {
     position: fixed; left: 0; right: 0; z-index: 1;

@@ -411,10 +411,12 @@ async function main() {
       await shot(p, "phone-open");
     });
 
-    await check("phone: top bar fits on one line, offline link opens the offline page", async () => {
+    await check("phone: top bar has only about, which opens About and Offline", async () => {
       const bar = await p.locator("#topbar").boundingBox();
       assert.ok(bar.height < 45, `top bar ${bar.height}px tall`);
-      await p.locator("#offline-link").click();
+      assert.ok(!(await p.locator("#offline-link").isVisible()), "offline link still in the phone top bar");
+      await p.locator("#about-link").click();
+      assert.ok(await p.locator("#about-text").isVisible());
       assert.ok(await p.locator("#offline-status").isVisible());
       assert.match(await p.locator("#offline-status").innerText(), /save for offline/);
       await shot(p, "phone-offline");
