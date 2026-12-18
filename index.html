@@ -38,13 +38,6 @@
 
   <!-- Under the map on narrow screens; a bottom sheet over the map on phones. -->
   <section id="sheet">
-    <!-- The pin's coordinates: updated on every tap, and editable: paste or
-         type a lat, long and press Enter to go there. -->
-    <form id="goto" autocomplete="off">
-      <input id="coords" class="coords" type="text" inputmode="decimal" spellcheck="false"
-        placeholder="lat, long" aria-label="Latitude, longitude" aria-describedby="place">
-      <p id="place" class="small" aria-live="polite"></p>
-    </form>
     <div id="panel"></div>
     <!-- Everything about the pin. Boxed on top and sides; About's top border
          closes it at the bottom. On phones, #head stays when the sheet is folded. -->
@@ -58,11 +51,9 @@
 
   <section id="about">
     <p class="phone-only"><button type="button" id="about-close" class="link">← back to map</button></p>
-    <div id="offline">
-      <h2>Offline</h2>
-      <div id="offline-status"></div>
-    </div>
-    <h2>About</h2>
+    <!-- Folded on wide screens; open on phones, where this is its own page. -->
+    <details id="about-text">
+    <summary><h2>About</h2></summary>
     <p>Dispersed camping on public land is free and legal for about two weeks at a time.
     Paraje (Spanish for a <i>spot</i>, often a remote one) shows where the Bureau of Land Management, the
     U.S. Forest Service and the Oregon Department of Forestry manage land in Oregon, so you can find a spot.</p>
@@ -79,8 +70,24 @@
     <p><b>Paraje shows who manages land, not whether a spot is open.</b>
     Check posted closures, fire restrictions and legal access before you head out.</p>
     <p class="small"><a href="https://github.com/austigon/paraje">source</a></p>
+    </details>
+    <details id="offline">
+      <summary><h2>Offline</h2></summary>
+      <div id="offline-status"></div>
+    </details>
   </section>
 </aside>
+
+<!-- The pin's coordinates, moved into the map's top-left corner by map.js.
+     Updated on every tap; paste or type a lat, long and press Enter to go there. -->
+<form id="goto" class="goto" autocomplete="off">
+  <div class="goto-row">
+    <input id="coords" class="coords" type="text" inputmode="decimal" spellcheck="false"
+      placeholder="lat, long" aria-label="Latitude, longitude" aria-describedby="coords-error">
+    <button type="button" id="copy-coords" title="Copy coordinates" aria-label="Copy coordinates"></button>
+  </div>
+  <p id="coords-error" class="small warn" aria-live="polite"></p>
+</form>
 
 <div id="map" role="region" aria-label="Map of public land in Oregon you can camp on"></div>
 

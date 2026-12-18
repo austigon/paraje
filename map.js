@@ -4,7 +4,7 @@
 // loaded. See docs/DESIGN.md for the behaviour this implements.
 
 import * as maplibregl from "./vendor/maplibre-gl.mjs";
-import { AGENCIES, agencyName, landOrigin, placeName, RULES } from "./land.js";
+import { AGENCIES, agencyName, landOrigin, RULES } from "./land.js";
 import { BASES, buildStyle, initialBase, setupBaseSwitching } from "./basemaps.js";
 import { getHashParam, setHashParam } from "./hash.js";
 import { prepareOffline, setupOfflineUI } from "./offline.js";
@@ -104,10 +104,23 @@ lightToggle.addEventListener("click", () => {
 document.getElementById("about-link").addEventListener("click", (e) => {
   e.preventDefault(); // keep the map position in the URL hash
   if (phone.matches) document.body.classList.add("about-open");
-  else document.getElementById("about").scrollIntoView({ behavior: "smooth" });
+  else {
+    document.getElementById("about-text").open = true;
+    document.getElementById("about").scrollIntoView({ behavior: "smooth" });
+  }
 });
 document.getElementById("about-close").addEventListener("click", () =>
   document.body.classList.remove("about-open"));
+
+// About and Offline start folded on wide screens; on phones they're their own
+// page, always open.
+const foldable = document.querySelectorAll("#about details");
+function setFolds() { if (phone.matches) for (const d of foldable) d.open = true; }
+setFolds();
+phone.addEventListener("change", setFolds);
+for (const d of foldable) {
+  d.querySelector("summary").addEventListener("click", (e) => { if (phone.matches) e.preventDefault(); });
+}
 
 const formatDate = (iso) => new Date(iso + "T12:00:00Z").toLocaleDateString("en-US",
   { month: "short", day: "numeric", year: "numeric" });
@@ -147,6 +160,7 @@ map.on("error", (e) => {
 document.getElementById("offline-link").addEventListener("click", (e) => {
   e.preventDefault();
   if (phone.matches) document.body.classList.add("about-open");
+  document.getElementById("offline").open = true;
   document.getElementById("offline").scrollIntoView({ behavior: phone.matches ? "auto" : "smooth" });
 });
 
@@ -301,14 +315,13 @@ const panel = document.getElementById("panel");
 const headBox = document.getElementById("head");
 const detailsBox = document.getElementById("details");
 const coordsField = document.getElementById("coords");
-const placeLine = document.getElementById("place");
+const coordsError = document.getElementById("coords-error");
 
 /** "lat, long" as shown in the field and copied. */
 const formatCoords = ({ lat, lng }) => `${lat.toFixed(5)}, ${lng.toFixed(5)}`;
 
 function render(spot) {
   const head = [], details = [], extra = [];
-  let place = "";
 
   if (spot.kind === "idle") {
     head.push(el("p", {}, phone.matches
@@ -330,8 +343,6 @@ function render(spot) {
     const coords = formatCoords(lngLat);
     // Don't overwrite what someone is typing (GPS updates keep coming).
     if (document.activeElement !== coordsField) coordsField.value = coords;
-    place = [gps ? `±${Math.round(spot.accuracy)} m` : null, props ? placeName(props.agency, props.place) : null]
-      .filter(Boolean).join(" · ");
     if (!gps && lastGps) extra.push(el("p", { class: "small" }, action("↩ back to my location", backToMe)));
 
     const toggle = action(sheet.classList.contains("open") ? "less ▴" : "more ▾", () => {
@@ -358,8 +369,6 @@ function render(spot) {
         "Zoomed out, small parcels are simplified. Zoom in for an exact answer."));
     }
 
-    const copy = action("copy coords", () =>
-      navigator.clipboard?.writeText(coords).then(() => (copy.textContent = "copied")));
     const share = action("share link", () => {
       const url = shareUrl(lngLat);
       if (navigator.share && phone.matches) navigator.share({ title: "Paraje", url }).catch(() => {});
@@ -367,7 +376,7 @@ function render(spot) {
     });
     const tools = el("p", { class: "small arial" },
       link("open in Google Maps", `https://www.google.com/maps/search/?api=1&query=${lngLat.lat},${lngLat.lng}`),
-      " · ", copy, " · ", share);
+      " · ", share);
 
     if (props) {
       details.push(el("p", {}, el("b", {}, "Land origin: "), landOrigin(props.agency, props.origin)), tools);
@@ -391,8 +400,7 @@ function render(spot) {
     }
   }
 
-  placeLine.className = "small";
-  placeLine.textContent = place;
+  coordsError.textContent = "";
   panel.replaceChildren(...extra);
   headBox.replaceChildren(...head);
   detailsBox.replaceChildren(...details.filter((d) => d != null && d !== false));
@@ -421,11 +429,8 @@ function parseCoords(text) {
 
 function goToTyped() {
   const { lngLat, error } = parseCoords(coordsField.value);
-  if (error) {
-    placeLine.className = "small warn";
-    placeLine.textContent = error;
-    return;
-  }
+  coordsError.textContent = error ?? "";
+  if (error) return;
   coordsField.blur();
   map.jumpTo({ center: lngLat, zoom: Math.max(map.getZoom(), PRECISE_ZOOM + 2) });
   whenIdle(() => showTapped(lngLat));
@@ -433,6 +438,25 @@ function goToTyped() {
 document.getElementById("goto").addEventListener("submit", (e) => { e.preventDefault(); goToTyped(); });
 coordsField.addEventListener("paste", () => setTimeout(goToTyped)); // after the pasted text lands
 coordsField.addEventListener("focus", () => coordsField.select());
+coordsField.addEventListener("input", () => (coordsError.textContent = ""));
+
+// The field and its copy button sit in the map's top-left corner.
+const ICON_COPY = '<svg width="15" height="15" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.5" aria-hidden="true"><rect x="5.5" y="5.5" width="8" height="9"/><path d="M3 11V2.5h7.5"/></svg>';
+const ICON_DONE = '<svg width="15" height="15" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><path d="M2.5 8.5l3.5 3.5 7.5-8"/></svg>';
+const copyButton = document.getElementById("copy-coords");
+copyButton.innerHTML = ICON_COPY;
+copyButton.addEventListener("click", () => {
+  const text = coordsField.value.trim();
+  if (!text) return;
+  navigator.clipboard?.writeText(text).then(() => {
+    copyButton.innerHTML = ICON_DONE;
+    copyButton.title = "Copied";
+    setTimeout(() => { copyButton.innerHTML = ICON_COPY; copyButton.title = "Copy coordinates"; }, 1500);
+  });
+});
+const gotoForm = document.getElementById("goto");
+map.addControl({ onAdd: () => gotoForm, onRemove: () => gotoForm.remove() }, "top-left");
+gotoForm.classList.add("maplibregl-ctrl");
 
 render({ kind: "idle" });
 

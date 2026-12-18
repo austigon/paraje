@@ -75,13 +75,22 @@ nav a, nav button { margin-right: 12px; }
 #sheet .toggle { font: 13px Arial, Helvetica, sans-serif; }
 .coords { font-family: "Courier New", monospace; }
 /* 16px: smaller text makes iPhones zoom in when the field is tapped. */
+/* The coordinate field, in the map's top-left corner, sized like the map buttons. */
+.goto { margin: 10px 0 0 10px; }
+.goto-row { display: flex; }
 #coords {
-  font-size: 16px; width: 100%; max-width: 26ch; box-sizing: border-box;
-  border: 1px solid var(--line); border-radius: 0; padding: 2px 4px;
+  font-size: 16px; width: 21ch; height: 29px; box-sizing: border-box;
+  border: 1px solid var(--line); border-radius: 0; padding: 2px 4px; margin: 0;
   color: var(--text); background: var(--bg);
 }
-#goto { margin: 0 0 8px; }
-#goto p { margin: 2px 0 0; min-height: 1.2em; }
+#copy-coords {
+  width: 29px; height: 29px; padding: 0; margin: 0; cursor: pointer;
+  border: 1px solid var(--line); border-left: 0; border-radius: 0;
+  color: var(--text); background: var(--bg);
+}
+#copy-coords svg { display: block; margin: auto; }
+#coords-error { margin: 2px 0 0; padding: 2px 4px; background: var(--bg); border: 1px solid var(--line); max-width: 240px; box-sizing: border-box; }
+#coords-error:empty { display: none; }
 #panel:empty { display: none; }
 .caveat { font-style: italic; }
 .warn { color: var(--warn); }
@@ -96,7 +105,12 @@ nav a, nav button { margin-right: 12px; }
 #sheet { margin-bottom: 0; }
 
 #about { max-width: 640px; border-top: 1px solid var(--line); padding-top: 8px; }
-#about h2 { font-size: 16px; }
+#about h2 { font-size: 16px; display: inline; }
+#about details { margin: 0 0 12px; }
+#about summary { list-style: none; cursor: pointer; margin: 4px 0; }
+#about summary::-webkit-details-marker { display: none; }
+#about summary::after { content: " ▸"; font: 13px Arial, Helvetica, sans-serif; color: var(--muted); }
+#about details[open] > summary::after { content: " ▾"; }
 
 .phone-only { display: none; }
 
@@ -214,6 +228,12 @@ body.peeking .tapped-pin { display: none; }
 
 /* ---- Offline section (top of About; its own overlay page on phones) --------- */
 #offline { margin-bottom: 20px; }
+@media (max-width: 600px) {
+  /* Phones: About and Offline are always open on their own page. */
+  #about summary { cursor: default; }
+  #about summary::after { content: none; }
+  #about details[open] > summary::after { content: none; }
+}
 #offline-status p { margin: 6px 0; }
 
 /* ---- Road layer: key under the land legend, switches in the layers panel, tap block */

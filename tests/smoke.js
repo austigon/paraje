@@ -19,8 +19,8 @@ const BASE = `http://127.0.0.1:${PORT}/`;
 // [name, lat, lon, text the panel must contain]
 const SPOTS = [
   ["owyhee", 43.0, -117.5, "Bureau of Land Management"],
-  ["bend", 43.8, -121.0, "Deschutes NF"],
-  ["tillamook", 45.6, -123.45, "Tillamook State Forest"],
+  ["bend", 43.8, -121.0, "U.S. Forest Service"],
+  ["tillamook", 45.6, -123.45, "Oregon Dept. of Forestry"],
   ["portland", 45.52, -122.68, "Not BLM, national forest or state forest land"],
 ];
 
@@ -43,7 +43,7 @@ async function main() {
   let failed = 0;
   const check = async (name, fn) => {
     try { await fn(); console.log(`ok   ${name}`); }
-    catch (e) { failed++; console.log(`FAIL ${name}\n     ${e.message.split("\n")[0]}`); }
+    catch (e) { failed++; console.log(`FAIL ${name}\n     ${e.message.replace(/\s+/g, " ").slice(0, 400)}`); }
   };
 
   try {
@@ -73,7 +73,7 @@ async function main() {
     await check("share link opens on its pin (fresh load)", async () => {
       const fresh = await ctx.newPage();
       await fresh.goto(`${BASE}#map=8/44/-120&pin=43.80000,-121.00000`);
-      await waitFor(fresh, /Deschutes NF/);
+      await waitFor(fresh, /U.S. Forest Service/);
       await fresh.close();
     });
 
@@ -146,9 +146,12 @@ async function main() {
       await page.goto(`${BASE}#map=14/43.95/-121.55&base=topo`);
       await ready(page);
       const pt = await page.evaluate(() => {
-        const f = window.__map.queryRenderedFeatures({ layers: ["mvum-rough", "mvum-rough-seasonal"] })[0];
-        const c = f.geometry.coordinates;
-        return window.__map.project(f.geometry.type === "LineString" ? c[Math.floor(c.length / 2)] : c[0][0]);
+        // A point on a road clear of the coordinate box in the top-left corner.
+        for (const f of window.__map.queryRenderedFeatures({ layers: ["mvum-rough", "mvum-rough-seasonal"] })) {
+          const c = f.geometry.coordinates;
+          const p = window.__map.project(f.geometry.type === "LineString" ? c[Math.floor(c.length / 2)] : c[0][0]);
+          if (p.x > 300 && p.y > 80) return p;
+        }
       });
       const box = await page.locator("#map").boundingBox();
       await page.mouse.click(box.x + pt.x, box.y + pt.y);
@@ -156,7 +159,7 @@ async function main() {
       assert.match(text, /Road \d+/);
       assert.match(text, /High-clearance vehicles|passenger car/);
       assert.match(text, /Open (all year|\d\d\/\d\d)/);
-      assert.match(text, /Deschutes NF/, "the land answer follows the road");
+      assert.match(text, /U.S. Forest Service/, "the land answer follows the road");
       await shot(page, "road-tap");
     });
 
@@ -225,15 +228,27 @@ async function main() {
       await page.waitForFunction(() => /Forestry/.test(document.querySelector("#head").innerText), null, { timeout: 30000 });
       assert.equal(await center(), "-123.450,45.600");
       assert.equal(await page.inputValue("#coords"), "45.60000, -123.45000");
-      assert.match(await page.locator("#place").innerText(), /\w/, "no place name under the field");
+      // The field sits in the map's top-left corner, and its button copies it.
+      const field = await page.locator("#coords").boundingBox(), mapBox = await page.locator("#map").boundingBox();
+      assert.ok(field.x - mapBox.x < 20 && field.y - mapBox.y < 20, "field not in the map's top-left corner");
+      await page.context().grantPermissions(["clipboard-read", "clipboard-write"]);
+      await page.locator("#copy-coords").click();
+      assert.equal(await page.evaluate(() => navigator.clipboard.readText()), "45.60000, -123.45000");
       for (const [text, message] of [["not a place", /Not a lat, long/], ["40.7, -74.0", /outside Oregon/]]) {
         await page.fill("#coords", text);
         await page.press("#coords", "Enter");
-        assert.match(await page.locator("#place").innerText(), message);
+        assert.match(await page.locator("#coords-error").innerText(), message);
         assert.equal(await center(), "-123.450,45.600", "map moved on bad input");
       }
       // The land title now lives in the box, above land origin.
       assert.equal(await page.locator(".infobox h2").count() > 0, true);
+    });
+
+    await check("about and offline start folded on wide screens; the nav link opens one", async () => {
+      assert.deepEqual(await page.evaluate(() => [...document.querySelectorAll("#about details")].map((d) => d.id + ":" + d.open)),
+        ["about-text:false", "offline:false"]);
+      await page.locator("#offline-link").click();
+      assert.equal(await page.evaluate(() => document.getElementById("offline").open), true);
     });
 
     await check("rules link to the official pages", async () => {
@@ -383,6 +398,7 @@ async function main() {
     });
     const o = octx.pages()[0] ?? await octx.newPage();
     const status = () => o.locator("#offline-status").innerText();
+    const openOffline = () => o.evaluate(() => (document.getElementById("offline").open = true));
     const clickAt = async (lat, lon) => {
       const pt = await o.evaluate(([lat, lon]) => window.__map.project([lon, lat]), [lat, lon]);
       const box = await o.locator("#map").boundingBox();
@@ -392,6 +408,7 @@ async function main() {
       await check("save for offline: downloads, then the map reads the saved copy", async () => {
         await o.goto(`${BASE}#map=12/43.8/-121.0&base=topo`);
         await ready(o);
+        await openOffline();
         await o.locator("#save-offline").click();
         await o.waitForFunction(() => /Saved for offline/.test(document.querySelector("#offline-status").innerText),
           null, { timeout: 300000 });
@@ -404,7 +421,7 @@ async function main() {
         await o.reload();
         await ready(o);
         await clickAt(43.8, -121.0);
-        await waitFor(o, /Deschutes NF/);
+        await waitFor(o, /U.S. Forest Service/);
         await o.evaluate(() => window.__map.jumpTo({ center: [-117.5, 43.0], zoom: 12 }));
         await ready(o);
         await clickAt(43.0, -117.5);
@@ -416,6 +433,7 @@ async function main() {
       });
 
       await check("remove: deletes the saved copy and goes back to the network", async () => {
+        await openOffline();
         await o.getByText(/^remove \(/).click();
         await o.waitForFunction(() => /save for offline/.test(document.querySelector("#offline-status").innerText));
         assert.doesNotMatch(await o.evaluate(() => window.__map.getStyle().sources.land.url), /\?pack=/);
@@ -430,11 +448,13 @@ async function main() {
       });
 
       await check("a cut-off save resumes where it stopped", async () => {
+        await openOffline();
         await o.locator("#save-offline").click();
         await o.waitForFunction(() => /Saving… [1-9]/.test(document.querySelector("#offline-status").innerText));
         await o.getByText("cancel").click();
         await o.reload();
         await ready(o);
+        await openOffline();
         assert.match(await status(), /finish saving for offline/);
         await o.locator("#save-offline").click();
         await o.waitForFunction(() => /Saved for offline/.test(document.querySelector("#offline-status").innerText),
