@@ -1,0 +1,14 @@
+{
+  "name": "Paraje: camp for free in Oregon",
+  "short_name": "Paraje",
+  "description": "BLM, national forest and state forest land in Oregon where you can camp for free.",
+  "start_url": "./",
+  "scope": "./",
+  "display": "standalone",
+  "background_color": "#ffffff",
+  "theme_color": "#ffffff",
+  "icons": [
+    { "src": "icons/icon-192.png", "sizes": "192x192", "type": "image/png", "purpose": "any maskable" },
+    { "src": "icons/icon-512.png", "sizes": "512x512", "type": "image/png", "purpose": "any maskable" }
+  ]
+}

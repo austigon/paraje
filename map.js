@@ -7,6 +7,7 @@ import * as maplibregl from "./vendor/maplibre-gl.mjs";
 import { AGENCIES, agencyName, landOrigin, placeName, RULES } from "./land.js";
 import { BASES, buildStyle, initialBase, setupBaseSwitching } from "./basemaps.js";
 import { getHashParam, setHashParam } from "./hash.js";
+import { prepareOffline, setupOfflineUI } from "./offline.js";
 
 const OREGON = [[-124.7, 41.9], [-116.4, 46.3]];
 const PRECISE_ZOOM = 10; // below this, small parcels are simplified away
@@ -20,13 +21,21 @@ maplibregl.addProtocol("pmtiles", protocol.tile);
 
 // Base map: our Oregon cut of Protomaps, unless ?basemap=URL overrides it.
 // Without the file, only the USGS base maps (relief, satellite) are offered.
-const landUrl = new URL("oregon.pmtiles", location.href).href;
-// data.json (written by data/build.sh) says when the data was built and whether
-// the base map file exists.
-const meta = await fetch("data.json").then((r) => r.json()).catch(() => ({}));
+// data.json (written by data/build.sh) says when the data was built, whether
+// the base map file exists, and how big the files are.
+const [meta, offline] = await Promise.all([
+  fetch("data.json").then((r) => r.json()).catch(() => ({})),
+  prepareOffline(),
+]);
+// Offline with no saved data.json: fall back on what the saved packs say.
+meta.built ??= offline.packs.land.saved?.version;
+meta.basemap ??= offline.packs.basemap.saved?.version ?? false;
+// Saved for offline: read the map from the saved copies (see offline.js).
+const landUrl = offline.landUrl ?? new URL("oregon.pmtiles", location.href).href;
 const override = new URLSearchParams(location.search).get("basemap");
-const basemapUrl = new URL(override ?? "basemap.pmtiles", location.href).href;
-const haveBasemap = Boolean(override || meta.basemap);
+const basemapUrl = override ? new URL(override, location.href).href
+  : offline.basemapUrl ?? new URL("basemap.pmtiles", location.href).href;
+const haveBasemap = Boolean(override || meta.basemap || offline.basemapUrl);
 const styleOptions = { landUrl, basemapUrl: haveBasemap ? basemapUrl : null };
 const available = BASES.filter((b) => haveBasemap || !b.vector).map((b) => b.id);
 // Start on the URL's base map, else satellite (the first).
@@ -96,11 +105,23 @@ document.getElementById("about-link").addEventListener("click", (e) => {
 document.getElementById("about-close").addEventListener("click", () =>
   document.body.classList.remove("about-open"));
 
-if (meta.built) {
-  const date = new Date(meta.built + "T12:00:00Z").toLocaleDateString("en-US",
-    { month: "short", day: "numeric", year: "numeric" });
-  document.getElementById("data-date").textContent = `Land data from ${date}.`;
+const formatDate = (iso) => new Date(iso + "T12:00:00Z").toLocaleDateString("en-US",
+  { month: "short", day: "numeric", year: "numeric" });
+function showDataDate() {
+  const saved = styleOptions.landUrl.includes("?pack=") && offline.packs.land.saved;
+  const built = saved ? saved.version : meta.built;
+  if (built) {
+    document.getElementById("data-date").textContent =
+      `${saved ? "Offline land data" : "Land data"} from ${formatDate(built)}.`;
+  }
 }
+showDataDate();
+
+document.getElementById("offline-link").addEventListener("click", (e) => {
+  e.preventDefault();
+  if (phone.matches) document.body.classList.add("about-open");
+  document.getElementById("offline").scrollIntoView({ behavior: phone.matches ? "auto" : "smooth" });
+});
 
 // ---- Lookups -----------------------------------------------------------------
 
@@ -310,3 +331,23 @@ function render(spot) {
 }
 
 render({ kind: "idle" });
+
+// ---- Offline -----------------------------------------------------------------
+
+setupOfflineUI({
+  state: offline, meta, el, action, formatDate,
+  box: document.getElementById("offline-status"),
+  // Point the map at saved copies (after saving) or back at the network (after
+  // removing). Thumbnails in the layers panel follow styleOptions.
+  useFiles({ landUrl, basemapUrl }) {
+    if (landUrl) {
+      styleOptions.landUrl = landUrl;
+      map.getSource("land")?.setUrl("pmtiles://" + landUrl);
+    }
+    if (basemapUrl && styleOptions.basemapUrl && !override) {
+      styleOptions.basemapUrl = basemapUrl;
+      map.getSource("protomaps")?.setUrl("pmtiles://" + basemapUrl);
+    }
+    showDataDate();
+  },
+});

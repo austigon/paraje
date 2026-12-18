@@ -72,7 +72,8 @@ jobs:
       - name: Assemble site
         run: |
           mkdir _site
-          cp -r index.html style.css map.js land.js basemaps.js hash.js vendor \
+          cp -r index.html style.css map.js land.js basemaps.js hash.js offline.js sw.js \
+            manifest.webmanifest icons vendor \
             oregon.pmtiles basemap.pmtiles data.json _site/
 
       - uses: actions/configure-pages@v6

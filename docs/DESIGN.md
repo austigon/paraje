@@ -63,6 +63,13 @@ Decided 2026-12-17, modelled on online-ceramics.com's intro column.
 - iPhone: a one-time "Add to Home Screen" tip, plus `navigator.storage.persist()`.
 - GPS and service workers need HTTPS, so test on the deployed site, not over the LAN.
 
+Built 2026-12-17:
+- **Where:** an "offline" link in the top line opens the Offline section, at the top of About (its own page on phones). It shows the size, progress with cancel, "Saved for offline: land data from …" with remove, and the iPhone Home Screen tip (Safari may clear site storage after 7 days without use unless the site is a home-screen app).
+- **Packs:** each file is saved to a cache `paraje-pack-<land|basemap>-<version>` as 4 MB pieces plus an `info` entry; versions come from `data.json` (`built`, and `basemap` is now the base map file's date). Pieces make saves resumable and keep Safari from reading a 290 MB file into memory. The map asks for `oregon.pmtiles?pack=<cache>` and `sw.js` answers the range requests; plain `oregon.pmtiles` always goes to the network.
+- **Updates:** a newer pack only takes over when the page next opens (the old one is deleted then), so a session never mixes versions. Land (~50 MB) updates quietly; the base map (~290 MB) shows an "update" link, so it's never downloaded over cell data without asking.
+- Fonts and icon sprites from protomaps.github.io are saved with the packs. Satellite and elevation tiles are cached as viewed, up to 4,000 tiles.
+- `navigator.storage.persist()` is requested on save; a save that won't fit says so before starting.
+
 ## Delivery
 1. **Base:** everything above except offline. Deploy unannounced, then check on Austin's phone.
 2. **Offline:** deploy, then check on Austin's phone.

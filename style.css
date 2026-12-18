@@ -197,3 +197,7 @@ kbd { font-family: "Courier New", monospace; font-size: 12px; color: var(--muted
     padding-top: max(8px, env(safe-area-inset-top));
   }
 }
+
+/* ---- Offline section (top of About; its own overlay page on phones) --------- */
+#offline { margin-bottom: 20px; }
+#offline-status p { margin: 6px 0; }

@@ -5,7 +5,11 @@
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <title>Paraje: camp for free in Oregon</title>
 <meta name="description" content="A simple map of BLM, national forest and state forest land in Oregon where you can dispersed camp for free.">
-<link rel="icon" href="data:,">
+<link rel="icon" href="icons/icon-192.png">
+<link rel="manifest" href="manifest.webmanifest">
+<link rel="apple-touch-icon" href="icons/apple-touch-icon.png">
+<meta name="apple-mobile-web-app-title" content="Paraje">
+<meta name="theme-color" content="#ffffff">
 <script>
   // Restore "light off" before the first paint, so dark mode doesn't flash white.
   try { document.documentElement.dataset.light = localStorage.getItem("paraje-light") || ""; } catch (e) {}
@@ -24,6 +28,7 @@
     <h1>Paraje</h1>
     <nav class="arial">
       <button type="button" id="light-toggle">light off</button>
+      <a href="#offline" id="offline-link">offline</a>
       <a href="#about" id="about-link">about</a>
     </nav>
   </header>
@@ -44,6 +49,10 @@
 
   <section id="about">
     <p class="phone-only"><button type="button" id="about-close" class="link">← back to map</button></p>
+    <div id="offline">
+      <h2>Offline</h2>
+      <div id="offline-status"></div>
+    </div>
     <h2>About</h2>
     <p>Dispersed camping on public land is free and legal for about two weeks at a time.
     Paraje (Spanish for a <i>spot</i>, often a remote one) shows where the Bureau of Land Management, the

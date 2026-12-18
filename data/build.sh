@@ -48,10 +48,18 @@ else
     --maxzoom="${BASEMAP_MAXZOOM:-14}"
 fi
 
-# The page shows this date as "land data from …".
-# It also tells the page whether the base map file exists.
-basemap=false; [[ -f ../basemap.pmtiles ]] && basemap=true
-printf '{"built":"%s","basemap":%s}\n' "$(date -u +%Y-%m-%d)" "$basemap" > ../data.json
+# data.json tells the page:
+#   built    the land data date, shown as "land data from …"; also the version
+#            of a saved offline copy, so a new build updates it
+#   basemap  the base map file's date (its version), or false if there's none
+#   sizes    bytes of each file, for the "save for offline" button
+size() { stat -c %s "$1"; }
+basemap=false; basemap_size=0
+if [[ -f ../basemap.pmtiles ]]; then
+  basemap="\"$(date -u -r ../basemap.pmtiles +%Y-%m-%d)\""; basemap_size=$(size ../basemap.pmtiles)
+fi
+printf '{"built":"%s","basemap":%s,"sizes":{"land":%s,"basemap":%s}}\n' \
+  "$(date -u +%Y-%m-%d)" "$basemap" "$(size ../oregon.pmtiles)" "$basemap_size" > ../data.json
 
 ls -lh ../*.pmtiles
 cat ../data.json

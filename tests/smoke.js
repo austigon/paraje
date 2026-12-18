@@ -237,6 +237,82 @@ async function main() {
       assert.match(await panelText(p), /14 days in any 28-day period/);
       await shot(p, "phone-open");
     });
+
+    await check("phone: top bar fits on one line, offline link opens the offline page", async () => {
+      const bar = await p.locator("#topbar").boundingBox();
+      assert.ok(bar.height < 45, `top bar ${bar.height}px tall`);
+      await p.locator("#offline-link").click();
+      assert.ok(await p.locator("#offline-status").isVisible());
+      assert.match(await p.locator("#offline-status").innerText(), /save for offline/);
+      await shot(p, "phone-offline");
+      await p.locator("#about-close").click();
+    });
+
+    // ---- Offline ----
+    // A real profile on disk: private-mode contexts keep storage in memory, too
+    // small for the saved map.
+    const profile = require("fs").mkdtempSync(path.join(require("os").tmpdir(), "paraje-smoke-"));
+    const octx = await chromium.launchPersistentContext(profile, {
+      executablePath: process.env.CHROME || undefined,
+      args: ["--use-angle=swiftshader", "--enable-unsafe-swiftshader"],
+      viewport: { width: 1200, height: 900 },
+    });
+    const o = octx.pages()[0] ?? await octx.newPage();
+    const status = () => o.locator("#offline-status").innerText();
+    const clickAt = async (lat, lon) => {
+      const pt = await o.evaluate(([lat, lon]) => window.__map.project([lon, lat]), [lat, lon]);
+      const box = await o.locator("#map").boundingBox();
+      await o.mouse.click(box.x + pt.x, box.y + pt.y);
+    };
+    try {
+      await check("save for offline: downloads, then the map reads the saved copy", async () => {
+        await o.goto(`${BASE}#map=12/43.8/-121.0&base=topo`);
+        await ready(o);
+        await o.locator("#save-offline").click();
+        await o.waitForFunction(() => /Saved for offline/.test(document.querySelector("#offline-status").innerText),
+          null, { timeout: 300000 });
+        assert.match(await o.evaluate(() => window.__map.getStyle().sources.land.url), /\?pack=paraje-pack-land-/);
+        assert.match(await o.locator("#data-date").innerText(), /Offline land data from/);
+      });
+
+      await check("with no network: page opens, lookups work, base maps draw", async () => {
+        await octx.setOffline(true);
+        await o.reload();
+        await ready(o);
+        await clickAt(43.8, -121.0);
+        await waitFor(o, /Deschutes NF/);
+        await o.evaluate(() => window.__map.jumpTo({ center: [-117.5, 43.0], zoom: 12 }));
+        await ready(o);
+        await clickAt(43.0, -117.5);
+        await waitFor(o, /Bureau of Land Management/);
+        const labels = await o.evaluate(() => window.__map.queryRenderedFeatures().filter((f) => f.layer.type === "fill").length);
+        assert.ok(labels > 0, "base map drew nothing");
+        await shot(o, "offline");
+        await octx.setOffline(false);
+      });
+
+      await check("remove: deletes the saved copy and goes back to the network", async () => {
+        await o.getByText(/^remove \(/).click();
+        await o.waitForFunction(() => /save for offline/.test(document.querySelector("#offline-status").innerText));
+        assert.doesNotMatch(await o.evaluate(() => window.__map.getStyle().sources.land.url), /\?pack=/);
+        assert.deepEqual(await o.evaluate(async () => (await caches.keys()).filter((k) => k.startsWith("paraje-pack-"))), []);
+      });
+
+      await check("a cut-off save resumes where it stopped", async () => {
+        await o.locator("#save-offline").click();
+        await o.waitForFunction(() => /Saving… [1-9]/.test(document.querySelector("#offline-status").innerText));
+        await o.getByText("cancel").click();
+        await o.reload();
+        await ready(o);
+        assert.match(await status(), /finish saving for offline/);
+        await o.locator("#save-offline").click();
+        await o.waitForFunction(() => /Saved for offline/.test(document.querySelector("#offline-status").innerText),
+          null, { timeout: 300000 });
+      });
+    } finally {
+      await octx.close();
+      require("fs").rmSync(profile, { recursive: true, force: true });
+    }
   } finally {
     await browser.close();
     server.close();

@@ -19,9 +19,10 @@ Browser: index.html + MapLibre GL + pmtiles ── HTTP range requests ───
 - **Layout.** In landscape, a narrow scrollable column on the left holds the title, a "light off" toggle (dark mode), the legend, the lookup panel and About, and the map fills the rest. Portrait phones get a full-screen map with a bottom sheet.
 - **Share links.** The URL holds the map view and a pin (`#map=13/43.0/-117.5&pin=43.0,-117.5`).
 - **Base maps.** Four, switched from the layers button on the map, keys 1–4, or by holding the eye button or Space to peek at satellite: Satellite from the USGS National Map (the default), Topographic and Dark gray from [Protomaps](https://protomaps.com) (OpenStreetMap data, cut to Oregon as `basemap.pmtiles` by `data/build.sh`), and Shaded relief drawn by MapLibre from open elevation tiles. "light off" switches the map to Dark gray and "light on" to Topographic, unless it's on Satellite. All four live in one style and switch by toggling layer groups, so switching is instant. Land colors are drawn under roads, water and labels so those stay readable, and outlines are drawn only where the land manager changes.
-- **Hosting.** GitHub Pages. `.github/workflows/deploy.yml` rebuilds the tiles from BLM's live data on every push and on the 1st of each month, then deploys. The tile file is never committed.
+- **Offline.** A service worker (`sw.js`) keeps the site itself available with no signal. "save for offline" (`offline.js`) stores `oregon.pmtiles` and `basemap.pmtiles` (about 335 MB) in the browser in 4 MB pieces, and the service worker answers the map's range requests from them. A cut-off save resumes. Satellite and hillshade tiles you've viewed are kept too. New land data downloads quietly and is used from the next launch; a new base map offers an "update" link. It also installs as a home-screen app (`manifest.webmanifest`).
+- **Hosting.** GitHub Pages. `.github/workflows/deploy.yml` rebuilds the tiles from BLM's live data and deploys. Until launch it runs only by hand; after, on every push and on the 1st of each month. The tile file is never committed.
 
-There's no framework and no build step. The page is `index.html`, `style.css`, `map.js`, `basemaps.js`, `hash.js` and `land.js`, plus pinned copies of MapLibre GL 6.22.0, pmtiles 4.5.0 and @protomaps/basemaps 5.7.2 in `vendor/`. MapLibre has to be served from the same site because it starts a web worker.
+There's no framework and no build step. The page is `index.html`, `style.css`, `map.js`, `basemaps.js`, `hash.js`, `land.js`, `offline.js` and `sw.js`, plus pinned copies of MapLibre GL 6.22.0, pmtiles 4.5.0 and @protomaps/basemaps 5.7.2 in `vendor/`. MapLibre has to be served from the same site because it starts a web worker.
 
 ## Running it locally
 
@@ -66,6 +67,9 @@ npm run smoke          # needs ../oregon.pmtiles from data/build.sh
 | `map.js` | MapLibre setup, click and GPS lookups, the panel, share links |
 | `basemaps.js` | the four base maps, the layers control, keys 1–4 and peek |
 | `hash.js` | reading and writing values in the URL hash |
+| `offline.js` | "save for offline": downloads, resumes, quiet updates, the Offline section |
+| `sw.js` | service worker: app files, saved maps (answers range requests), tile cache |
+| `manifest.webmanifest`, `icons/` | home-screen app name and icon |
 | `land.js` | agency colors, code-to-name tables, and the BLM/USFS/ODF camping rules text |
 | `data/fetch.py` | downloads polygons from BLM (standard library only) |
 | `data/build.sh` | fetch and tile into `oregon.pmtiles`, cut `basemap.pmtiles` from Protomaps, write `data.json` |
