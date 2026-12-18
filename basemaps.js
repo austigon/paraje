@@ -61,10 +61,25 @@ const byAgency = (key) => [
 /** Point a layer's icon at one sprite sheet among several ("dark:US:I-2char"). */
 function prefixIcons(layer, sprite) {
   const icon = layer.layout?.["icon-image"];
-  if (icon == null) return;
-  layer.layout["icon-image"] = typeof icon === "string"
-    ? `${sprite}:${icon}`
-    : ["concat", `${sprite}:`, icon];
+  if (icon != null) layer.layout["icon-image"] = prefixIcon(icon, `${sprite}:`);
+}
+
+/**
+ * Prefix every icon name an expression can produce. Zoom-based "step" and
+ * "interpolate" must stay at the top of the expression, so prefix their
+ * outputs instead of wrapping them; same for match/case outputs.
+ */
+function prefixIcon(expr, prefix) {
+  if (typeof expr === "string") return expr ? prefix + expr : expr;
+  if (!Array.isArray(expr)) return expr;
+  const [op, ...args] = expr;
+  const outputsAt = {
+    step: (i) => i >= 1 && i % 2 === 1, // input, out0, stop1, out1, ...
+    match: (i) => i >= 2 && (i % 2 === 0 || i === args.length - 1), // input, label, out, ..., fallback
+    case: (i) => i % 2 === 1 || i === args.length - 1, // cond, out, ..., fallback
+  }[op];
+  if (outputsAt) return [op, ...args.map((a, i) => (outputsAt(i) ? prefixIcon(a, prefix) : a))];
+  return ["concat", prefix, expr];
 }
 
 function landLayers() {

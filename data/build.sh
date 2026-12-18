@@ -8,7 +8,8 @@
 #
 # Needs python3 and tippecanoe (or TIPPECANOE=/path), and for the base map the
 # pmtiles CLI from https://github.com/protomaps/go-pmtiles (or PMTILES=/path).
-# SKIP_BASEMAP=1 skips the base map; BASEMAP_MAXZOOM sets its detail (default 15).
+# SKIP_BASEMAP=1 skips the base map; BASEMAP_MAXZOOM sets its detail (default 14:
+# about 290 MB, with forest road numbers; 13 is ~130 MB without them, 15 ~610 MB).
 set -euo pipefail
 
 cd "$(dirname "$0")"
@@ -44,7 +45,7 @@ else
   echo "extracting Oregon from Protomaps build $day"
   "$PMTILES" extract "https://build.protomaps.com/$day.pmtiles" ../basemap.pmtiles \
     --bbox=-125.2,41.6,-116.0,46.6 \
-    --maxzoom="${BASEMAP_MAXZOOM:-15}"
+    --maxzoom="${BASEMAP_MAXZOOM:-14}"
 fi
 
 # The page shows this date as "land data from …".

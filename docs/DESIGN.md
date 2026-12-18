@@ -35,7 +35,7 @@ Decided 2026-12-17 after comparing USGS topo, USGS relief, Esri canvases, OpenFr
 - Land colors sit above the base fills and below roads, water and labels. Landcover, parks and POIs are hidden because they compete with the land colors.
 - Outlines are drawn only where the agency changes (BLM's dissolved layer, plus ODF parcels), not around each parcel.
 - Switching: a layers button on the map with live thumbnails of the current spot; keys 1–5; hold the eye button or Space to peek at satellite (or at topographic, when on satellite). The URL keeps `&base=`. Share links carry it.
-- **Open question:** the size of `basemap.pmtiles` at z15. If it's over GitHub Pages' limits, lower `BASEMAP_MAXZOOM` or host it on Cloudflare R2.
+- `basemap.pmtiles` is cut at **z14 (~290 MB)**. That's the lowest zoom that still carries forest road numbers (NFD …); z13 is ~130 MB without them, and z15 ~610 MB. MapLibre overzooms past z14. GitHub Pages allows 1 GB per site; if it outgrows that, move the file to Cloudflare R2.
 
 ## Phone experience
 - Narrow screens: full-screen map, a thin top line `Rumbo · about`, and a plain square bottom sheet. The legend goes in the sheet's collapsed state. Desktop keeps the page layout: header, map box, panel below.
