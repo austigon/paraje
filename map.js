@@ -180,7 +180,16 @@ function nearBoundary(lngLat, meters, here) {
 
 let following = false; // the sheet tracks GPS
 let lastGps = null; // { lng, lat, accuracy }
-const marker = new maplibregl.Marker({ color: "red", className: "tapped-pin" });
+// The tapped spot: black cross hairs with a white edge, open in the middle so
+// the ground under the exact spot stays visible. Marks its center.
+const CROSSHAIR = '<svg width="34" height="34" viewBox="0 0 34 34" aria-hidden="true">' +
+  '<g stroke="#fff" stroke-width="5"><path d="M17 1v11M17 22v11M1 17h11M22 17h11"/></g>' +
+  '<g stroke="#000" stroke-width="2"><path d="M17 1v11M17 22v11M1 17h11M22 17h11"/></g>' +
+  '<rect x="15.5" y="15.5" width="3" height="3" fill="#ff0000" stroke="#fff" stroke-width=".5"/></svg>';
+const pinElement = document.createElement("div");
+pinElement.className = "tapped-pin";
+pinElement.innerHTML = CROSSHAIR;
+const marker = new maplibregl.Marker({ element: pinElement, anchor: "center" });
 
 /** The road nearest a point (within a finger's width), or null. */
 function roadAt(lngLat) {

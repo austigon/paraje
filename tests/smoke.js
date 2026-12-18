@@ -63,6 +63,10 @@ async function main() {
         await page.mouse.click(box.x + box.width / 2, box.y + box.height / 2);
         assert.match(await panelText(page), new RegExp(expect));
         assert.match(page.url(), /pin=/);
+        // The crosshair is centred on the spot that was clicked.
+        const pin = await page.locator(".tapped-pin").boundingBox();
+        assert.ok(Math.abs(pin.x + pin.width / 2 - (box.x + box.width / 2)) < 2 &&
+          Math.abs(pin.y + pin.height / 2 - (box.y + box.height / 2)) < 2, "crosshair not centred on the click");
         await shot(page, name);
       });
     }

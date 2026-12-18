@@ -153,6 +153,7 @@ kbd { font-family: Arial, Helvetica, sans-serif; font-size: 13px; color: var(--m
 .base-ctrl button[aria-pressed="true"] { background: var(--text); color: var(--bg); }
 .base-ctrl button svg { display: block; margin: auto; }
 body.peeking .tapped-pin { display: none; }
+.tapped-pin { line-height: 0; pointer-events: none; }
 .switch-row .swatch { margin: 0 4px 0 0; }
 
 /* ---- MapLibre's controls: square, and following light/dark ----------------- */
