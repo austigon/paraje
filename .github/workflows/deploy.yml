@@ -1,0 +1,78 @@
+# Rebuilds oregon.pmtiles from BLM's live data and deploys the site to
+# GitHub Pages. Runs on every push to main and on the 1st of each month,
+# so the land data stays fresh without committing the (large) tile file.
+name: build and deploy
+
+on:
+  push:
+    branches: [main]
+  schedule:
+    - cron: "0 6 1 * *"
+  workflow_dispatch:
+
+permissions:
+  contents: read
+  pages: write
+  id-token: write
+
+concurrency:
+  group: pages
+  cancel-in-progress: false
+
+env:
+  TIPPECANOE_VERSION: "2.79.0"
+
+jobs:
+  build:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v7
+
+      - name: Cache tippecanoe
+        id: tippecanoe
+        uses: actions/cache@v6
+        with:
+          path: ~/tippecanoe-bin
+          key: tippecanoe-${{ env.TIPPECANOE_VERSION }}-${{ runner.os }}
+
+      - name: Build tippecanoe
+        if: steps.tippecanoe.outputs.cache-hit != 'true'
+        run: |
+          sudo apt-get update && sudo apt-get install -y libsqlite3-dev zlib1g-dev
+          git clone --depth 1 --branch "$TIPPECANOE_VERSION" https://github.com/felt/tippecanoe.git /tmp/tippecanoe
+          make -C /tmp/tippecanoe -j"$(nproc)" tippecanoe
+          mkdir -p ~/tippecanoe-bin && cp /tmp/tippecanoe/tippecanoe ~/tippecanoe-bin/
+
+      - name: Fetch land data and build tiles
+        run: TIPPECANOE=~/tippecanoe-bin/tippecanoe ./data/build.sh
+
+      - uses: actions/setup-node@v7
+        with:
+          node-version: 22
+
+      - name: Smoke test
+        working-directory: tests
+        run: |
+          npm ci
+          npx playwright install --with-deps chromium
+          npm run smoke
+
+      - name: Assemble site
+        run: |
+          mkdir _site
+          cp -r index.html style.css map.js land.js vendor oregon.pmtiles data.json _site/
+
+      - uses: actions/configure-pages@v6
+      - uses: actions/upload-pages-artifact@v5
+        with:
+          path: _site
+
+  deploy:
+    needs: build
+    runs-on: ubuntu-latest
+    environment:
+      name: github-pages
+      url: ${{ steps.deployment.outputs.page_url }}
+    steps:
+      - id: deployment
+        uses: actions/deploy-pages@v5

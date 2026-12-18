@@ -1,0 +1,4 @@
+data/*.geojsonseq
+*.pmtiles
+node_modules/
+data.json

@@ -1,0 +1,12 @@
+{
+  "name": "rumbo-map-tests",
+  "private": true,
+  "description": "Smoke test for the Rumbo site. The site itself has no build step; this folder only holds test tooling.",
+  "scripts": {
+    "smoke": "node --no-deprecation smoke.js"
+  },
+  "devDependencies": {
+    "http-server": "^14.1.1",
+    "playwright": "1.66.1"
+  }
+}

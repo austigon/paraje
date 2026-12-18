@@ -1,0 +1,102 @@
+/* Barebones, early-web look: Times, white, web-safe colors, square edges. */
+
+body {
+  font-family: Times, "Times New Roman", serif;
+  font-size: 16px;
+  color: black;
+  background: white;
+  margin: 8px;
+  max-width: 1200px;
+}
+
+a { color: blue; text-decoration: none; }
+a:hover { color: black; }
+a:focus-visible { text-decoration: underline; }
+::selection { background: navy; color: white; }
+
+.arial, h2, h3 { font-family: Arial, Helvetica, sans-serif; }
+.small { font-size: 13px; }
+.gray { color: gray; }
+
+/* Buttons that look like plain links. */
+nav button, button.link {
+  font: inherit; color: blue; background: none; border: 0; padding: 0; cursor: pointer;
+}
+nav button:hover, button.link:hover { color: black; }
+
+#topbar { display: flex; flex-wrap: wrap; align-items: baseline; gap: 4px 16px; }
+h1 { font-size: 32px; font-weight: normal; margin: 0; }
+nav { line-height: 1.8; }
+nav a, nav button { margin-right: 12px; }
+nav button[aria-pressed="true"] { color: black; }
+nav button[aria-pressed="true"]::before { content: "→ "; }
+
+.legend { margin: 4px 0 8px; }
+.swatch {
+  display: inline-block; width: 12px; height: 12px;
+  border: 1px solid black; vertical-align: -1px; margin: 0 3px 0 8px;
+}
+.legend .swatch:first-child { margin-left: 0; }
+
+#map { height: 70vh; min-height: 320px; border: 1px solid black; }
+
+#sheet { margin: 12px 0 24px; max-width: 640px; }
+#panel h2 { font-size: 16px; margin: 0 0 4px; }
+#panel h3 { font-size: 14px; margin: 16px 0 4px; }
+#panel ul { margin: 4px 0; padding-left: 20px; }
+#panel p { margin: 4px 0; }
+.summary { display: flex; justify-content: space-between; align-items: baseline; gap: 8px; }
+.toggle { display: none; }
+.coords { font-family: "Courier New", monospace; }
+.caveat { font-style: italic; }
+.warn { color: maroon; }
+.disclaimer { margin: 12px 0 0; }
+
+#about { max-width: 640px; border-top: 1px solid black; padding-top: 8px; }
+#about h2 { font-size: 16px; }
+
+.phone-only { display: none; }
+
+/* Square off MapLibre's controls to match. */
+.maplibregl-ctrl-group { border-radius: 0; box-shadow: none; border: 1px solid black; }
+.maplibregl-ctrl-attrib { font-family: Arial, Helvetica, sans-serif; }
+
+/* ---- Phones: full-screen map, thin top line, bottom sheet ---------------- */
+@media (max-width: 600px) {
+  body { margin: 0; overflow: hidden; }
+  .desktop-only { display: none; }
+  .phone-only { display: block; }
+
+  #topbar {
+    position: fixed; top: 0; left: 0; right: 0; z-index: 2;
+    background: white; border-bottom: 1px solid black;
+    padding: 2px 8px; padding-top: max(2px, env(safe-area-inset-top));
+    flex-wrap: nowrap; gap: 12px;
+  }
+  h1 { font-size: 20px; }
+  nav { font-size: 15px; white-space: nowrap; }
+
+  #map {
+    position: fixed; left: 0; right: 0; z-index: 1;
+    top: var(--topbar-h, 34px); bottom: var(--sheet-h, 96px);
+    height: auto; min-height: 0; border: 0;
+  }
+
+  #sheet {
+    position: fixed; left: 0; right: 0; bottom: 0; z-index: 2;
+    margin: 0; max-width: none; max-height: 33vh; overflow-y: auto;
+    background: white; border-top: 1px solid black;
+    padding: 8px; padding-bottom: max(8px, env(safe-area-inset-bottom));
+  }
+  #sheet.open { max-height: 70vh; }
+  #sheet:not(.open) .details { display: none; }
+  .toggle { display: inline; white-space: nowrap; }
+  .disclaimer { margin-top: 6px; font-size: 12px; }
+
+  #about { display: none; }
+  body.about-open #about {
+    display: block; position: fixed; inset: 0; z-index: 3; overflow-y: auto;
+    background: white; margin: 0; border: 0; padding: 8px;
+    padding-top: max(8px, env(safe-area-inset-top));
+  }
+}

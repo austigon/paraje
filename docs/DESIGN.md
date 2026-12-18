@@ -1,0 +1,48 @@
+# Rumbo v2: design decisions
+
+Agreed with Austin in a design interview on 2026-12-17. This is the source of truth for scope; update it when a decision changes.
+
+## Who and when
+- Public but low-key: no accounts, no analytics, no ads. Launches at `austigon.github.io/rumbo-map`; a custom domain only if people use it.
+- Phone-first, for the field ("am I on BLM land right now?"). Still works for planning on a laptop.
+- Separate repo from the Rust class project (`austigon/Rumbo`), which stays frozen.
+
+## Land
+| Agency | Color | Source |
+|---|---|---|
+| BLM | yellow `#ffcc00` | BLM `BLM_OR_Ownership/MapServer/0`, `PROPERTY_STATUS='BLM'` |
+| USFS | green `#008000` | same layer, `PROPERTY_STATUS='USFS'` |
+| ODF state forests | light blue `#99ccff` | ODF `StateForests_OwnershipManagedLands_View/FeatureServer/0`, admin sites excluded |
+
+- BLM's own layer does not reliably mark ODF land, so ODF comes from ODF's layer.
+- ODF names come from `DISTRICT`: Astoria → Clatsop SF, Tillamook / Forest Grove → Tillamook SF, North Cascade → Santiam SF, Klamath-Lake → "Klamath-Lake state forests (Sun Pass, Gilchrist)", others → "State forest land (X district)". Sun Pass and Gilchrist aren't split apart.
+- ODF rules (OAR 629-025): 14 days in any 35, 42 days a year, no camping within 25 ft of water, no campfires at dispersed sites during regulated fire season, no fee. Hedged line: Clatsop and Tillamook may limit dispersed camping to designated areas. **TODO: confirm this from the district pages.**
+- Not included yet: DSL rangelands (rules and access unconfirmed), Elliott State Research Forest.
+
+## Phone experience
+- Narrow screens: full-screen map, a thin top line `Rumbo · topo · satellite · about`, and a plain square bottom sheet. The legend goes in the sheet's collapsed state. Desktop keeps the page layout: header, map box, panel below.
+- GPS answers on its own: when located, the sheet shows the land under you, updates as you move, and warns when GPS accuracy is too poor near a boundary.
+- Tapping the map switches the sheet to the spot you tapped and stops following GPS. "↩ back to my location" resumes it.
+- Share links: the URL carries a pin (`&pin=lat,lon`).
+- One permanent disclaimer line, no pop-up. Show the land data date.
+
+## Offline (milestone 2)
+- A service worker caches the app shell automatically.
+- A **save for offline** button stores `oregon.pmtiles` plus USGS topo tiles for Oregon up to z10 (~15 MB, fetched slowly). The service worker serves range requests from the cached file.
+- Base map tiles you've viewed are cached, up to about 200 MB with cleanup of old tiles.
+- New land data downloads quietly and swaps in on the next launch, and the old copy stays until the new one is complete. Show "Offline land data from {date}".
+- iPhone: a one-time "Add to Home Screen" tip, plus `navigator.storage.persist()`.
+- GPS and service workers need HTTPS, so test on the deployed site, not over the LAN.
+
+## Delivery
+1. **Base:** everything above except offline. Deploy unannounced, then check on Austin's phone.
+2. **Offline:** deploy, then check on Austin's phone.
+3. **Launch check:** Owyhee (BLM), Bend (USFS), Portland (none) and one ODF spot are correct; it works in airplane mode after saving; the monthly workflow has run once; one real field use. Then share the link.
+4. **Road layer (USFS MVUM):** its own design interview, then the build.
+
+- After each milestone, stop with a phone checklist; start the next only after Austin confirms.
+- Commit straight to `main` until launch; use branches after.
+- `tests/smoke.js` (its own `tests/package.json`; the site itself has no build step) runs before deploys. A larger suite comes after the baseline works.
+
+## Later
+Road layer (next), larger test suite, place search, saved spots, DSL rangelands, custom domain.
