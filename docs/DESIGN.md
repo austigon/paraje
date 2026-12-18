@@ -3,7 +3,7 @@
 Agreed with Austin in a design interview on 2026-12-17. This is the source of truth for scope; update it when a decision changes.
 
 ## Who and when
-- Public but low-key: no accounts, no analytics, no ads. Launches at `austigon.github.io/rumbo-map`; a custom domain only if people use it.
+- Public but low-key: no accounts, no analytics, no ads. Launches at `austigon.github.io/rumbo_web`; a custom domain only if people use it.
 - Phone-first, for the field ("am I on BLM land right now?"). Still works for planning on a laptop.
 - Separate repo from the Rust class project (`austigon/Rumbo`), which stays frozen.
 
