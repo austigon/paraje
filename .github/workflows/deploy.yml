@@ -1,13 +1,18 @@
 # Rebuilds oregon.pmtiles from BLM's live data and deploys the site to
-# GitHub Pages. Runs on every push to main and on the 1st of each month,
-# so the land data stays fresh without committing the (large) tile file.
+# GitHub Pages. At launch it runs on every push to main and on the 1st of
+# each month, so the land data stays fresh without committing the (large)
+# tile file.
+#
+# Until launch the repo is private, and Pages doesn't serve private repos on
+# a free account, so only manual runs are on. At launch, make the repo public
+# and uncomment push and schedule.
 name: build and deploy
 
 on:
-  push:
-    branches: [main]
-  schedule:
-    - cron: "0 6 1 * *"
+  # push:
+  #   branches: [main]
+  # schedule:
+  #   - cron: "0 6 1 * *"
   workflow_dispatch:
 
 permissions:

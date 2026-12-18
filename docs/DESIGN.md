@@ -7,6 +7,7 @@ Agreed with Austin in a design interview on 2026-12-17. This is the source of tr
 ## Who and when
 - Public but low-key: no accounts, no analytics, no ads. Launches at `austigon.github.io/paraje`; a custom domain only if people use it.
 - Phone-first, for the field ("am I on BLM land right now?"). Still works for planning on a laptop.
+- Repo `austigon/paraje` is private until launch, and the deploy workflow runs only by hand until then. At launch: make it public, turn on Pages (source: GitHub Actions), and uncomment the push and monthly triggers in `.github/workflows/deploy.yml`.
 - Separate repo from the Rust class project (`austigon/Rumbo`), which stays frozen.
 
 ## Land
