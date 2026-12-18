@@ -1,10 +1,12 @@
-// The road layer (docs/DESIGN.md, "Road layer"): two overlays you can switch
-// on and off.
+// The road and water layers (docs/DESIGN.md, "Road layer", "Water layer"):
+// overlays you can switch on and off.
 //
 //   roads             car-friendly: the base map's own roads (OpenStreetMap) and
 //                     Forest Service roads suitable for a passenger car
 //   rough roads       Forest Service high-clearance roads, plus OpenStreetMap
 //                     dirt tracks outside national forests that have an MVUM
+//   water             lakes, rivers and creeks from the base map (OpenStreetMap),
+//                     drawn above the land colors
 //
 // Forest Service roads come from the Motor Vehicle Use Map (MVUM),
 // in oregon.pmtiles (data/fetch.py). Seasonal ones are dotted, and drawn grey
@@ -13,8 +15,9 @@
 export const SWITCHES = [
   { id: "roads", name: "roads", key: "r" },
   { id: "rough", name: "rough roads", key: "h" },
+  { id: "water", name: "water", key: "w" },
 ];
-const DEFAULTS = { roads: true, rough: true };
+const DEFAULTS = { roads: true, rough: true, water: true };
 const STORE = "paraje-layers";
 
 export function loadSwitches() {
@@ -29,7 +32,10 @@ export function saveSwitches(on) {
 }
 
 // Bright enough to read on every base map, satellite included.
-export const COLORS = { road: "#ff3eff", roadEdge: "#555555", rough: "#f13333", closed: "#aaaaaa" };
+export const COLORS = {
+  road: "#ff3eff", roadEdge: "#555555", rough: "#cc6600", closed: "#aaaaaa",
+  water: "#4da6ff", waterLine: "#1a75ff",
+};
 
 /** Day of the year, 1-365, with Feb 29 counted as Feb 28 (as data/fetch.py does). */
 export function dayOfYear(date = new Date()) {
@@ -105,6 +111,35 @@ export function roadLines({ forests, basemap }) {
   return layers;
 }
 
+/**
+ * Water from the base map, above the land colors so lakes and creeks show
+ * through them: lakes and reservoirs, rivers, and creeks (from about zoom 12;
+ * OpenStreetMap doesn't say which creeks dry up in summer). Canals and ditches
+ * are left out. Needs the Protomaps file.
+ */
+export function waterLayers({ basemap }) {
+  if (!basemap) return [];
+  const sw = { switch: "water" };
+  return [
+    {
+      id: "water-fill", type: "fill", source: "protomaps", "source-layer": "water", metadata: sw,
+      filter: ["all", ["in", ["geometry-type"], ["literal", ["Polygon", "MultiPolygon"]]], ["==", ["get", "kind"], "water"],
+        ["!", ["in", ["get", "kind_detail"], ["literal", ["canal", "ditch", "drain", "swimming_pool"]]]]],
+      paint: { "fill-color": COLORS.water, "fill-opacity": 0.85, "fill-outline-color": COLORS.waterLine },
+    },
+    {
+      id: "water-rivers", type: "line", source: "protomaps", "source-layer": "water", metadata: sw,
+      filter: ["==", ["get", "kind"], "river"], layout: ROUND,
+      paint: { "line-color": COLORS.waterLine, "line-width": ["interpolate", ["linear"], ["zoom"], 7, 0.8, 12, 2, 16, 4] },
+    },
+    {
+      id: "water-creeks", type: "line", source: "protomaps", "source-layer": "water", metadata: sw,
+      filter: ["==", ["get", "kind"], "stream"], layout: ROUND,
+      paint: { "line-color": COLORS.waterLine, "line-width": ["interpolate", ["linear"], ["zoom"], 11, 0.6, 14, 1.4, 17, 2.5] },
+    },
+  ];
+}
+
 /** Road numbers along Forest Service roads, from zoom 13. */
 export function roadLabels() {
   const label = (id, layer, filter, sw, color) => ({
@@ -118,7 +153,7 @@ export function roadLabels() {
   });
   return [
     label("mvum-car-label", "roads", ["==", ["get", "car"], 1], "roads", "#333333"),
-    label("mvum-rough-label", "roads", ["!=", ["get", "car"], 1], "rough", "#7a1010"),
+    label("mvum-rough-label", "roads", ["!=", ["get", "car"], 1], "rough", "#663300"),
   ];
 }
 

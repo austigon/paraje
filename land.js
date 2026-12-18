@@ -5,7 +5,7 @@
 export const AGENCIES = {
   BLM: { name: "Bureau of Land Management", short: "BLM land", color: "#ffcc00", line: "#996600" },
   USFS: { name: "U.S. Forest Service", short: "National forest", color: "#008000", line: "#004d00" },
-  ODF: { name: "Oregon Dept. of Forestry", short: "State forest", color: "#99ccff", line: "#0066cc" },
+  ODF: { name: "Oregon Dept. of Forestry", short: "State forest", color: "#cc99ff", line: "#7a3db8" }, // not blue: that's water
 };
 
 /** Agency code -> full name. Unknown codes pass through. */

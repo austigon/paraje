@@ -168,12 +168,26 @@ async function main() {
       await page.keyboard.press("h");
       assert.ok(await visible(page, "mvum-rough"));
       await page.locator(".base-ctrl button").first().click();
-      assert.equal(await page.locator(".switch-row").count(), 2);
+      assert.equal(await page.locator(".switch-row").count(), 3);
       await page.locator('[data-switch="roads"]').uncheck();
       assert.ok(!(await visible(page, "mvum-car")));
       await page.locator('[data-switch="roads"]').check();
       await page.keyboard.press("Escape");
     });
+
+    if (haveBasemap) {
+      await check("water: lakes and creeks drawn over the land colors, W switches them", async () => {
+        await page.goto(`${BASE}#map=13/44.03/-121.45&base=topo`);
+        await page.reload();
+        await ready(page);
+        assert.ok(await drawn(page, ["water-fill", "water-rivers", "water-creeks"]) > 0, "no water drawn");
+        await page.locator("#map").click({ position: { x: 5, y: 5 } });
+        await page.keyboard.press("w");
+        assert.ok(!(await visible(page, "water-creeks")));
+        await page.keyboard.press("w");
+        assert.ok(await visible(page, "water-creeks"));
+      });
+    }
 
     await check("forests with no road map say so", async () => {
       await page.goto(`${BASE}#map=12/44.6/-118.6&pin=44.6,-118.6`);

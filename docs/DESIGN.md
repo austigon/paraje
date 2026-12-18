@@ -15,7 +15,7 @@ Agreed with Austin in a design interview on 2026-12-17. This is the source of tr
 |---|---|---|
 | BLM | yellow `#ffcc00` | BLM `BLM_OR_Ownership/MapServer/0`, `PROPERTY_STATUS='BLM'` |
 | USFS | green `#008000` | same layer, `PROPERTY_STATUS='USFS'` |
-| ODF state forests | light blue `#99ccff` | ODF `StateForests_OwnershipManagedLands_View/FeatureServer/0`, admin sites excluded |
+| ODF state forests | lavender `#cc99ff` (was light blue) | ODF `StateForests_OwnershipManagedLands_View/FeatureServer/0`, admin sites excluded |
 
 - BLM's own layer does not reliably mark ODF land, so ODF comes from ODF's layer.
 - ODF names come from `DISTRICT`: Astoria → Clatsop SF, Tillamook / Forest Grove → Tillamook SF, North Cascade → Santiam SF, Klamath-Lake → "Klamath-Lake state forests (Sun Pass, Gilchrist)", others → "State forest land (X district)". Sun Pass and Gilchrist aren't split apart.
@@ -75,7 +75,7 @@ Built 2026-12-17:
 Decided 2026-12-17 in its own design interview.
 - **Two switchable layers** (checkboxes in the layers panel, keys R / H, a key under the land legend, remembered per device in `localStorage`, not in share links):
   - **roads**: car-friendly. The base map's own OpenStreetMap roads, plus Forest Service roads suitable for a passenger car, all drawn magenta `#FF3EFF` so they read on every base map. Satellite borrows the light map's roads, names and shields. Highways from z5, major roads z8, minor and forest car roads z11.
-  - **rough roads**: Forest Service high-clearance roads (red `#F13333`), plus OpenStreetMap dirt tracks outside the national forests that have an MVUM (thinner, mainly BLM land). From z11.
+  - **rough roads**: Forest Service high-clearance roads (orange `#cc6600`; briefly red `#F13333`, changed back), plus OpenStreetMap dirt tracks outside the national forests that have an MVUM (thinner, mainly BLM land). From z11.
   - Both are on at first visit.
   - **Motorized trails** were built as a third layer and removed the same day: there were too few in Oregon (about 2,500 segments) to be worth a switch.
 - **Seasonal** roads are dotted, and grey when today's date (the phone's) is outside their open dates. Up to two open ranges per road are stored as days of the year; ranges can wrap past New Year.
@@ -85,6 +85,12 @@ Decided 2026-12-17 in its own design interview.
 - **Data:** MVUM roads are the layer `roads` in `oregon.pmtiles` (so they're saved offline and update monthly). Forest boundaries (`forests.json`, ~190 KB) hide OpenStreetMap tracks inside MVUM forests via a `within` filter. The base map's own track drawing is removed so tracks only come from the rough-roads layer. Roads added ~21 MB to `oregon.pmtiles` (now ~67 MB; a full offline save ~355 MB). Most of that is geometry repeated across zooms 11–14; coarser z14 detail saved almost nothing.
 - Offline land packs are now versioned by `data.json` `version` (build time to the second), so two builds on one day still update saved copies.
 - BLM's own roads data (1.8 M segments, OHV designations mostly "Unknown", legal access only filled in around Medford) was left for later.
+
+## Water layer
+Added 2026-12-17.
+- A third switch, **water** (key W, on at first visit): lakes and reservoirs (blue fill `#4da6ff`), rivers and creeks (lines `#1a75ff`) from the base map's OpenStreetMap water, drawn above the land colors so they show through them. Rivers from about z7, creeks from about z12. Canals and ditches are left out. No new data: it reads `basemap.pmtiles`, so it works offline once saved.
+- OpenStreetMap doesn't record which creeks are intermittent, and creek coverage is thin in the high desert (the Owyhee has almost none mapped). USGS NHD would be complete but is a large new download; left for later.
+- **State forest** changed from light blue `#99ccff` to lavender `#cc99ff` (outline `#7a3db8`) so blue only means water.
 
 ## Delivery
 1. **Base:** everything above except offline. Deploy unannounced, then check on Austin's phone.

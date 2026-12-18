@@ -18,7 +18,7 @@
 import * as maplibregl from "./vendor/maplibre-gl.mjs";
 import { AGENCIES } from "./land.js";
 import { getHashParam, setHashParam } from "./hash.js";
-import { COLORS, SWITCHES, roadLabels, roadLines, saveSwitches } from "./roads.js";
+import { COLORS, SWITCHES, roadLabels, roadLines, saveSwitches, waterLayers } from "./roads.js";
 
 // In key order; the first is the default for new visitors.
 export const BASES = [
@@ -208,7 +208,7 @@ export function buildStyle({ landUrl, basemapUrl, baseId, switches = {}, forests
     sources,
     layers: [
       { id: "background", type: "background", paint: { "background-color": "#ffffff" } },
-      ...bottom, ...middle, ...landLayers(), ...topLines,
+      ...bottom, ...middle, ...landLayers(), ...waterLayers({ basemap: Boolean(basemapUrl) }).map(show), ...topLines,
       ...roadLines({ forests, basemap: Boolean(basemapUrl) }).map(show),
       ...labels, ...roadLabels().map(show),
     ],

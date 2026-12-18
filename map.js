@@ -290,6 +290,7 @@ function roadLegend() {
   return [
     lineKey(COLORS.road, "solid", COLORS.roadEdge), "roads ",
     lineKey(COLORS.rough), "rough roads ",
+    el("span", { class: "swatch", style: `background:${COLORS.water};border-color:${COLORS.waterLine}` }), "water ",
     lineKey("#666666", "dotted"), "seasonal ",
     lineKey(COLORS.closed, "dotted"), "closed today",
   ];
