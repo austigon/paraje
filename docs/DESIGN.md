@@ -73,15 +73,16 @@ Built 2026-12-17:
 
 ## Road layer (milestone 4)
 Decided 2026-12-17 in its own design interview.
-- **Three switchable layers** (checkboxes in the layers panel, keys R / H / T, a key under the land legend, remembered per device in `localStorage`, not in share links):
-  - **roads**: car-friendly. The base map's own OpenStreetMap roads, plus Forest Service roads suitable for a passenger car (white with a dark edge). Satellite borrows the light map's roads, names and shields. Highways from z5, major roads z8, minor and forest car roads z11.
-  - **rough roads**: Forest Service high-clearance roads (orange `#cc6600`), plus OpenStreetMap dirt tracks outside the national forests that have an MVUM (thinner, mainly BLM land). From z11.
-  - **motorized trails**: Forest Service OHV trails (purple `#9933cc`, dashed). From z12. Off at first visit; the other two are on.
-- **Seasonal** roads and trails are dotted, and grey when today's date (the phone's) is outside their open dates. Up to two open ranges per road are stored as days of the year; ranges can wrap past New Year.
+- **Two switchable layers** (checkboxes in the layers panel, keys R / H, a key under the land legend, remembered per device in `localStorage`, not in share links):
+  - **roads**: car-friendly. The base map's own OpenStreetMap roads, plus Forest Service roads suitable for a passenger car, all drawn magenta `#FF3EFF` so they read on every base map. Satellite borrows the light map's roads, names and shields. Highways from z5, major roads z8, minor and forest car roads z11.
+  - **rough roads**: Forest Service high-clearance roads (red `#F13333`), plus OpenStreetMap dirt tracks outside the national forests that have an MVUM (thinner, mainly BLM land). From z11.
+  - Both are on at first visit.
+  - **Motorized trails** were built as a third layer and removed the same day: there were too few in Oregon (about 2,500 segments) to be worth a switch.
+- **Seasonal** roads are dotted, and grey when today's date (the phone's) is outside their open dates. Up to two open ranges per road are stored as days of the year; ranges can wrap past New Year.
 - **"All vehicles" vs "highway-legal only"** is shown in the tap panel, not as a line style: all vehicles includes unlicensed OHVs; highway-legal means licensed and plated only.
 - **Tapping a road** (within about a finger's width) puts a Road block above the land answer: number and name, passenger car or high clearance, who may drive it, open dates and whether it's open today, surface. OpenStreetMap tracks say they aren't official BLM routes and may cross private land or be closed.
 - **Wallowa-Whitman and Malheur** have no MVUM roads online; taps there say to check with the ranger district, and OpenStreetMap tracks stay visible in them.
-- **Data:** MVUM roads and trails are layers `roads` and `trails` in `oregon.pmtiles` (so they're saved offline and update monthly). Forest boundaries (`forests.json`, ~190 KB) hide OpenStreetMap tracks inside MVUM forests via a `within` filter. The base map's own track drawing is removed so tracks only come from the rough-roads layer. Roads added ~21 MB to `oregon.pmtiles` (now ~67 MB; a full offline save ~355 MB). Most of that is geometry repeated across zooms 11–14; coarser z14 detail saved almost nothing.
+- **Data:** MVUM roads are the layer `roads` in `oregon.pmtiles` (so they're saved offline and update monthly). Forest boundaries (`forests.json`, ~190 KB) hide OpenStreetMap tracks inside MVUM forests via a `within` filter. The base map's own track drawing is removed so tracks only come from the rough-roads layer. Roads added ~21 MB to `oregon.pmtiles` (now ~67 MB; a full offline save ~355 MB). Most of that is geometry repeated across zooms 11–14; coarser z14 detail saved almost nothing.
 - Offline land packs are now versioned by `data.json` `version` (build time to the second), so two builds on one day still update saved copies.
 - BLM's own roads data (1.8 M segments, OHV designations mostly "Unknown", legal access only filled in around Medford) was left for later.
 

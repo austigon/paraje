@@ -1,8 +1,8 @@
 #!/usr/bin/env bash
 # Build the site's data files in the repo root:
 #   oregon.pmtiles   land parcels (layer "land"), agency outlines ("edges"), and
-#                    Forest Service MVUM roads ("roads") and motorized trails
-#                    ("trails"), from BLM's, ODF's and the Forest Service's services
+#                    Forest Service MVUM roads ("roads"), from BLM's, ODF's and
+#                    the Forest Service's services
 #   forests.json     simplified national forest boundaries, for the road layer
 #   basemap.pmtiles  Oregon cut out of the latest Protomaps daily build
 #                    (OpenStreetMap data), for the vector base maps
@@ -29,7 +29,6 @@ cp forests.json ../forests.json
   -L land:land.geojsonseq \
   -L edges:edges.geojsonseq \
   -L roads:roads.geojsonseq \
-  -L trails:trails.geojsonseq \
   -Z4 -z14 \
   --read-parallel --quiet \
   --detect-shared-borders \

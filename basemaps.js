@@ -18,7 +18,7 @@
 import * as maplibregl from "./vendor/maplibre-gl.mjs";
 import { AGENCIES } from "./land.js";
 import { getHashParam, setHashParam } from "./hash.js";
-import { SWITCHES, roadLabels, roadLines, saveSwitches } from "./roads.js";
+import { COLORS, SWITCHES, roadLabels, roadLines, saveSwitches } from "./roads.js";
 
 // In key order; the first is the default for new visitors.
 export const BASES = [
@@ -37,6 +37,9 @@ const FIRST_LABEL_LAYER = "water_waterway_label";
 // The base map's car roads, which the "roads" switch turns on and off: every
 // roads_* layer except runways, piers, rail and paths/tracks ("other").
 const isRoadLayer = (id) => /^roads_/.test(id) && !/runway|taxiway|pier|rail|other/.test(id);
+// Road lines (not their casings) take the road layer's color, so roads read
+// the same on every base map.
+const isRoadFill = (layer) => layer.type === "line" && isRoadLayer(layer.id.split(":").pop()) && !/casing/.test(layer.id);
 
 const ASSETS = "https://protomaps.github.io/basemaps-assets";
 const usgs = (service) => ({
@@ -163,6 +166,7 @@ export function buildStyle({ landUrl, basemapUrl, baseId, switches = {}, forests
         if (/_other/.test(l.id) && Array.isArray(layer.filter) && layer.filter[0] === "all") {
           layer.filter = [...layer.filter, ["!=", "kind_detail", "track"]];
         }
+        if (isRoadFill(layer)) layer.paint = { ...layer.paint, "line-color": COLORS.road };
         const tagged = tag(layer, `${group}-${i < split ? "base" : "top"}`);
         (i < split ? middle : i < labelsFrom ? topLines : labels).push(tagged);
         // Satellite has no roads of its own: it borrows the light map's roads

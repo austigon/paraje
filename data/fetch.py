@@ -29,14 +29,12 @@ Also, for the road layer (docs/DESIGN.md, "Road layer"):
             surface     paved | gravel | improved dirt | dirt
           (Yearlong roads open 01/01-12/31 carry no dates. The panel takes the
           forest name from the land layer.)
-  TRAILS  MVUM motorized trails: num, name, seasonal, dates, a1..b2, and
-          vehicles ("motorcycles, ATVs").
   FORESTS national forest boundaries (simplified), except the two Oregon forests
           with no MVUM roads. The map hides OpenStreetMap tracks inside these,
           where the MVUM says which roads are open.
 
 Standard library only. Usage: python3 fetch.py OUTDIR
-writes OUTDIR/{land,edges,roads,trails}.geojsonseq and OUTDIR/forests.json
+writes OUTDIR/{land,edges,roads}.geojsonseq and OUTDIR/forests.json
 """
 
 import json
@@ -129,30 +127,6 @@ def road_props(p):
     return props
 
 
-TRAIL_VEHICLES = [  # MVUM field: what to call it
-    ("motorcycle", "motorcycles"),
-    ("atv", "ATVs"),
-    ("other_ohv_gt50inches", "side-by-sides over 50 inches"),
-    ("other_ohv_lt50inches", "OHVs under 50 inches"),
-    ("otherwheeled_ohv", "other wheeled OHVs"),
-    ("tracked_ohv_lt50inches", "tracked OHVs"),
-    ("fourwd_gt50inches", "4x4s over 50 inches"),
-    ("highclearancevehicle", "high-clearance vehicles"),
-]
-
-
-def trail_props(p):
-    allowed = [name for field, name in TRAIL_VEHICLES if (p.get(field) or "").strip().lower() == "open"]
-    dates = next((p.get(f) for f in ("motorcycle_datesopen", "atv_datesopen", "other_ohv_lt50_datesopen",
-                                     "highclearancevehicle_datesopen") if p.get(f)), None)
-    props = {
-        "num": p.get("id"),
-        "name": (p.get("name") or "").title() or None,
-        "vehicles": ", ".join(allowed) or None,
-        "_minzoom": 12,
-    }
-    props.update(range_props(dates, p.get("seasonal") == "seasonal"))
-    return props
 
 
 MVUM_IN_OREGON = {"geometry": OREGON_BOX, "geometryType": "esriGeometryEnvelope",
@@ -204,19 +178,6 @@ SOURCES = [
         "props": road_props,
         "min_expected": 25_000,  # about 29.5k in Dec 2026
         "outputs": ["roads"],
-    },
-    {
-        "name": "MVUM trails",
-        "url": MVUM + "/2/query",
-        "where": "1=1",
-        "filter": MVUM_IN_OREGON,
-        "fields": ",".join(["id", "name", "seasonal"]
-                           + [f for f, _ in TRAIL_VEHICLES]
-                           + ["motorcycle_datesopen", "atv_datesopen", "other_ohv_lt50_datesopen",
-                              "highclearancevehicle_datesopen"]),
-        "props": trail_props,
-        "min_expected": 2_000,  # about 2.5k in Dec 2026
-        "outputs": ["trails"],
     },
 ]
 
@@ -298,7 +259,7 @@ def fetch_forests(path):
 
 
 def main(outdir):
-    names = ["land", "edges", "roads", "trails"]
+    names = ["land", "edges", "roads"]
     files = {n: open(f"{outdir}/{n}.geojsonseq", "w") for n in names}
     try:
         for src in SOURCES:

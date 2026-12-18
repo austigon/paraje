@@ -177,7 +177,7 @@ let following = false; // the sheet tracks GPS
 let lastGps = null; // { lng, lat, accuracy }
 const marker = new maplibregl.Marker({ color: "red" });
 
-/** The road or trail nearest a point (within a finger's width), or null. */
+/** The road nearest a point (within a finger's width), or null. */
 function roadAt(lngLat) {
   const { x, y } = map.project(lngLat);
   const r = phone.matches ? 14 : 8;
@@ -290,7 +290,6 @@ function roadLegend() {
   return [
     lineKey(COLORS.road, "solid", COLORS.roadEdge), "roads ",
     lineKey(COLORS.rough), "rough roads ",
-    lineKey(COLORS.trail, "dashed"), "motorized trails ",
     lineKey("#666666", "dotted"), "seasonal ",
     lineKey(COLORS.closed, "dotted"), "closed today",
   ];
@@ -327,7 +326,7 @@ function render(spot) {
     });
     toggle.classList.add("toggle", "small", "arial");
 
-    // A tapped road or trail comes first: can I drive here, then can I camp here.
+    // A tapped road comes first: can I drive here, then can I camp here.
     if (spot.road) {
       const road = describeRoad(spot.road);
       summary.push(el("div", { class: "road" },

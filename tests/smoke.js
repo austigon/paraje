@@ -156,9 +156,8 @@ async function main() {
       await shot(page, "road-tap");
     });
 
-    await check("road switches: H hides rough roads and is remembered, T shows trails", async () => {
+    await check("road switches: H hides rough roads and is remembered", async () => {
       assert.ok(await visible(page, "mvum-rough"));
-      assert.ok(!(await visible(page, "mvum-trails")), "trails start off");
       await page.locator("#map").click({ position: { x: 5, y: 5 } });
       await page.keyboard.press("h");
       assert.ok(!(await visible(page, "mvum-rough")));
@@ -167,12 +166,9 @@ async function main() {
       assert.ok(!(await visible(page, "mvum-rough")), "the choice survives a reload");
       await page.locator("#map").click({ position: { x: 5, y: 5 } });
       await page.keyboard.press("h");
-      await page.keyboard.press("t");
       assert.ok(await visible(page, "mvum-rough"));
-      assert.ok(await visible(page, "mvum-trails"));
-      await page.keyboard.press("t");
       await page.locator(".base-ctrl button").first().click();
-      assert.equal(await page.locator(".switch-row").count(), 3);
+      assert.equal(await page.locator(".switch-row").count(), 2);
       await page.locator('[data-switch="roads"]').uncheck();
       assert.ok(!(await visible(page, "mvum-car")));
       await page.locator('[data-switch="roads"]').check();

@@ -1,22 +1,20 @@
-// The road layer (docs/DESIGN.md, "Road layer"): three overlays you can switch
+// The road layer (docs/DESIGN.md, "Road layer"): two overlays you can switch
 // on and off.
 //
 //   roads             car-friendly: the base map's own roads (OpenStreetMap) and
 //                     Forest Service roads suitable for a passenger car
 //   rough roads       Forest Service high-clearance roads, plus OpenStreetMap
 //                     dirt tracks outside national forests that have an MVUM
-//   motorized trails  Forest Service OHV trails
 //
-// Forest Service roads and trails come from the Motor Vehicle Use Map (MVUM),
+// Forest Service roads come from the Motor Vehicle Use Map (MVUM),
 // in oregon.pmtiles (data/fetch.py). Seasonal ones are dotted, and drawn grey
 // when today's date is outside their open dates.
 
 export const SWITCHES = [
   { id: "roads", name: "roads", key: "r" },
   { id: "rough", name: "rough roads", key: "h" },
-  { id: "trails", name: "motorized trails", key: "t" },
 ];
-const DEFAULTS = { roads: true, rough: true, trails: false };
+const DEFAULTS = { roads: true, rough: true };
 const STORE = "paraje-layers";
 
 export function loadSwitches() {
@@ -30,7 +28,8 @@ export function saveSwitches(on) {
   try { localStorage.setItem(STORE, JSON.stringify(on)); } catch {}
 }
 
-export const COLORS = { road: "#ffffff", roadEdge: "#555555", rough: "#cc6600", trail: "#9933cc", closed: "#aaaaaa" };
+// Bright enough to read on every base map, satellite included.
+export const COLORS = { road: "#ff3eff", roadEdge: "#555555", rough: "#f13333", closed: "#aaaaaa" };
 
 /** Day of the year, 1-365, with Feb 29 counted as Feb 28 (as data/fetch.py does). */
 export function dayOfYear(date = new Date()) {
@@ -47,7 +46,7 @@ const inRange = (a, b, today) => ["all", ["has", a], ["case",
   ["all", [">=", today, ["get", a]], ["<=", today, ["get", b]]],
   ["any", [">=", today, ["get", a]], ["<=", today, ["get", b]]],
 ]];
-/** Style expression: a seasonal road or trail that is closed today. */
+/** Style expression: a seasonal road that is closed today. */
 const closedToday = (today) => ["all",
   ["==", ["get", "seasonal"], 1], ["has", "a1"],
   ["!", ["any", inRange("a1", "b1", today), inRange("a2", "b2", today)]],
@@ -95,23 +94,18 @@ export function roadLines({ forests, basemap }) {
       { "line-color": COLORS.rough, "line-width": width(1, 2.5) }),
     mvum("mvum-rough-seasonal", "roads", ["all", ["!", isCar], seasonal], "rough",
       { "line-color": ["case", closed, COLORS.closed, COLORS.rough], "line-width": width(1.6, 3.5), "line-dasharray": DOTS }),
-    // Passenger-car Forest Service roads: white with a dark edge, like the base map's.
+    // Passenger-car Forest Service roads: road color with a dark edge, like the base map's.
     mvum("mvum-car-edge", "roads", isCar, "roads",
       { "line-color": ["case", closed, COLORS.closed, COLORS.roadEdge], "line-width": width(2.5, 5) }),
     mvum("mvum-car", "roads", ["all", isCar, ["!", seasonal]], "roads",
       { "line-color": COLORS.road, "line-width": width(1.2, 3) }),
     mvum("mvum-car-seasonal", "roads", ["all", isCar, seasonal], "roads",
-      { "line-color": COLORS.road, "line-width": width(1.4, 3), "line-dasharray": DOTS }),
-    // Motorized trails: purple, dashed; dotted when seasonal.
-    mvum("mvum-trails", "trails", ["!", seasonal], "trails",
-      { "line-color": COLORS.trail, "line-width": width(1, 2), "line-dasharray": [3, 2] }, {}, 12),
-    mvum("mvum-trails-seasonal", "trails", seasonal, "trails",
-      { "line-color": ["case", closed, COLORS.closed, COLORS.trail], "line-width": width(1.6, 3), "line-dasharray": DOTS }, {}, 12),
+      { "line-color": ["case", closed, "#ffffff", COLORS.road], "line-width": width(1.4, 3), "line-dasharray": DOTS }),
   );
   return layers;
 }
 
-/** Road numbers along Forest Service roads and trails, from zoom 13. */
+/** Road numbers along Forest Service roads, from zoom 13. */
 export function roadLabels() {
   const label = (id, layer, filter, sw, color) => ({
     id, type: "symbol", source: "land", "source-layer": layer, minzoom: 13, filter,
@@ -124,13 +118,12 @@ export function roadLabels() {
   });
   return [
     label("mvum-car-label", "roads", ["==", ["get", "car"], 1], "roads", "#333333"),
-    label("mvum-rough-label", "roads", ["!=", ["get", "car"], 1], "rough", "#663300"),
-    label("mvum-trails-label", "trails", ["has", "num"], "trails", "#552277"),
+    label("mvum-rough-label", "roads", ["!=", ["get", "car"], 1], "rough", "#7a1010"),
   ];
 }
 
 /** Layers a tap can land on, topmost first. */
-export const TAPPABLE = ["mvum-trails-seasonal", "mvum-trails", "mvum-car-seasonal", "mvum-car",
+export const TAPPABLE = ["mvum-car-seasonal", "mvum-car",
   "mvum-rough-seasonal", "mvum-rough", "osm-tracks"];
 
 // ---- The panel's road block -------------------------------------------------------
@@ -155,22 +148,18 @@ export function describeRoad(feature) {
       note: "Not an official BLM route. It may cross private land or be closed.",
     };
   }
-  const lines = [];
-  const trail = feature.sourceLayer === "trails";
-  if (trail) {
-    lines.push(p.vehicles ? `Motorized trail, open to ${p.vehicles}.` : "Motorized trail.");
-  } else {
-    lines.push(p.car ? "Suitable for a passenger car." : "High-clearance vehicles: not maintained for passenger cars.");
-    lines.push(ACCESS[p.access] ?? ACCESS.special);
-  }
+  const lines = [
+    p.car ? "Suitable for a passenger car." : "High-clearance vehicles: not maintained for passenger cars.",
+    ACCESS[p.access] ?? ACCESS.special,
+  ];
   const open = openToday(p);
   if (!p.seasonal) lines.push("Open all year.");
   else lines.push(`Open ${p.dates ?? "part of the year"}${open === true ? " (open today)" : open === false ? " (closed today)" : ""}.`);
   if (p.surface) lines.push(`Surface: ${p.surface}.`);
   return {
-    title: named(trail ? "Trail" : "Road"),
+    title: named("Road"),
     lines,
-    note: "From the Forest Service's motor vehicle use map. Driving off designated roads and trails isn't allowed, " +
+    note: "From the Forest Service's motor vehicle use map. Driving off designated roads isn't allowed, " +
       "though some forests let you drive a short way off the road to a campsite; their map says where.",
     closed: open === false,
   };
