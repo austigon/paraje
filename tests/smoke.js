@@ -27,7 +27,7 @@ const SPOTS = [
 const ready = (page) => page.waitForFunction(
   () => window.__map?.loaded() && window.__map.areTilesLoaded() && !window.__map.isMoving(),
   null, { timeout: 60000 });
-const panelText = async (page) => (await page.locator("#panel").innerText()).replace(/\s+/g, " ");
+const panelText = async (page) => (await page.locator("#sheet").innerText()).replace(/\s+/g, " ");
 
 async function shot(page, name) {
   if (process.env.SHOTS) await page.screenshot({ path: path.join(process.env.SHOTS, name + ".png") });
@@ -68,7 +68,7 @@ async function main() {
     }
 
     const waitFor = (pg, re) => pg.waitForFunction(
-      (src) => new RegExp(src).test(document.querySelector("#panel").innerText), re.source, { timeout: 60000 });
+      (src) => new RegExp(src).test(document.querySelector("#sheet").innerText), re.source, { timeout: 60000 });
 
     await check("share link opens on its pin (fresh load)", async () => {
       const fresh = await ctx.newPage();
@@ -199,7 +199,7 @@ async function main() {
 
     await check("GPS answers by itself", async () => {
       await p.locator(".maplibregl-ctrl-geolocate").click();
-      await p.waitForFunction(() => /You're on/.test(document.querySelector("#panel").innerText), null, { timeout: 60000 });
+      await p.waitForFunction(() => /You're on/.test(document.querySelector("#sheet").innerText), null, { timeout: 60000 });
       assert.match(await panelText(p), /You're on BLM land/);
       await shot(p, "phone-gps");
     });
@@ -210,7 +210,7 @@ async function main() {
       await p.mouse.click(box.x + 40, box.y + 60);
       assert.match(await panelText(p), /back to my location/);
       await p.getByText("↩ back to my location").click();
-      await p.waitForFunction(() => /You're on/.test(document.querySelector("#panel").innerText), null, { timeout: 60000 });
+      await p.waitForFunction(() => /You're on/.test(document.querySelector("#sheet").innerText), null, { timeout: 60000 });
     });
 
     await check("sheet expands to show rules", async () => {

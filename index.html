@@ -34,8 +34,12 @@
   <!-- Under the map on narrow screens; a bottom sheet over the map on phones. -->
   <section id="sheet" aria-live="polite">
     <div id="panel"></div>
-    <p class="disclaimer small gray">Shows who manages land, not whether it's open. Check closures and fire restrictions.
-      <span id="data-date"></span></p>
+    <!-- Boxed on top and sides; About's top border closes it at the bottom. -->
+    <div class="infobox">
+      <div id="details" class="details"></div>
+      <p class="disclaimer small gray">Shows who manages land, not whether it's open. Check closures and fire restrictions.
+        <span id="data-date"></span></p>
+    </div>
   </section>
 
   <section id="about">

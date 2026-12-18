@@ -229,6 +229,7 @@ function legend() {
 document.querySelector(".legend").append(...legend());
 
 const panel = document.getElementById("panel");
+const detailsBox = document.getElementById("details");
 
 function render(spot) {
   const summary = [], details = [];
@@ -303,7 +304,8 @@ function render(spot) {
     }
   }
 
-  panel.replaceChildren(...summary, el("div", { class: "details" }, ...details));
+  panel.replaceChildren(...summary);
+  detailsBox.replaceChildren(...details.filter((d) => d != null && d !== false));
   layout();
 }
 
