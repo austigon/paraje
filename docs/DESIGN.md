@@ -1,9 +1,11 @@
-# Rumbo v2: design decisions
+# Paraje: design decisions
+
+Paraje is the second version of Rumbo, renamed on 2026-12-17 because another GIS tool is already called Rumbo.
 
 Agreed with Austin in a design interview on 2026-12-17. This is the source of truth for scope; update it when a decision changes.
 
 ## Who and when
-- Public but low-key: no accounts, no analytics, no ads. Launches at `austigon.github.io/rumbo_web`; a custom domain only if people use it.
+- Public but low-key: no accounts, no analytics, no ads. Launches at `austigon.github.io/paraje`; a custom domain only if people use it.
 - Phone-first, for the field ("am I on BLM land right now?"). Still works for planning on a laptop.
 - Separate repo from the Rust class project (`austigon/Rumbo`), which stays frozen.
 
@@ -46,7 +48,7 @@ Decided 2026-12-17, modelled on online-ceramics.com's intro column.
 - **"light off" / "light on"** text toggle: white-on-black page and controls, remembered in `localStorage` and restored before first paint. Turning the light off switches the map to Dark gray, and turning it on switches to Topographic, from whichever base map is showing, except Satellite, which is left as it is. New visitors start on Satellite whatever the light setting.
 
 ## Phone experience
-- Narrow screens: full-screen map, a thin top line `Rumbo · about`, and a plain square bottom sheet. The legend goes in the sheet's collapsed state. Desktop keeps the page layout: header, map box, panel below.
+- Narrow screens: full-screen map, a thin top line `Paraje · light off · about`, and a plain square bottom sheet. The legend goes in the sheet's collapsed state. Desktop keeps the page layout: header, map box, panel below.
 - GPS answers on its own: when located, the sheet shows the land under you, updates as you move, and warns when GPS accuracy is too poor near a boundary.
 - Tapping the map switches the sheet to the spot you tapped and stops following GPS. "↩ back to my location" resumes it.
 - Share links: the URL carries a pin (`&pin=lat,lon`).

@@ -1,4 +1,4 @@
-// Rumbo: the map. Land polygons come from one static PMTiles file that the
+// Paraje: the map. Land polygons come from one static PMTiles file that the
 // browser reads in small pieces (HTTP range requests), so panning and zooming
 // never wait on a server, and lookups are answered from the tiles already
 // loaded. See docs/DESIGN.md for the behaviour this implements.
@@ -80,7 +80,7 @@ const labelLight = () => (lightToggle.textContent = lightOff() ? "light on" : "l
 labelLight();
 lightToggle.addEventListener("click", () => {
   root.dataset.light = lightOff() ? "" : "off";
-  try { localStorage.setItem("rumbo-light", root.dataset.light); } catch {}
+  try { localStorage.setItem("paraje-light", root.dataset.light); } catch {}
   labelLight();
   if (!bases) return;
   if (bases.current === "sat") return;
@@ -279,7 +279,7 @@ function render(spot) {
       navigator.clipboard?.writeText(coords).then(() => (copy.textContent = "copied")));
     const share = action("share link", () => {
       const url = shareUrl(lngLat);
-      if (navigator.share && phone.matches) navigator.share({ title: "Rumbo", url }).catch(() => {});
+      if (navigator.share && phone.matches) navigator.share({ title: "Paraje", url }).catch(() => {});
       else navigator.clipboard?.writeText(url).then(() => (share.textContent = "link copied"));
     });
     const tools = el("p", { class: "small arial" },

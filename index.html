@@ -3,12 +3,12 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
-<title>Rumbo: camp for free in Oregon</title>
+<title>Paraje: camp for free in Oregon</title>
 <meta name="description" content="A simple map of BLM, national forest and state forest land in Oregon where you can dispersed camp for free.">
 <link rel="icon" href="data:,">
 <script>
   // Restore "light off" before the first paint, so dark mode doesn't flash white.
-  try { document.documentElement.dataset.light = localStorage.getItem("rumbo-light") || ""; } catch (e) {}
+  try { document.documentElement.dataset.light = localStorage.getItem("paraje-light") || ""; } catch (e) {}
 </script>
 <link rel="stylesheet" href="vendor/maplibre-gl.css">
 <link rel="stylesheet" href="style.css">
@@ -21,7 +21,7 @@
      parts flow around the map (see the layouts at the top of style.css). -->
 <aside id="side">
   <header id="topbar">
-    <h1>Rumbo</h1>
+    <h1>Paraje</h1>
     <nav class="arial">
       <button type="button" id="light-toggle">light off</button>
       <a href="#about" id="about-link">about</a>
@@ -46,7 +46,7 @@
     <p class="phone-only"><button type="button" id="about-close" class="link">← back to map</button></p>
     <h2>About</h2>
     <p>Dispersed camping on public land is free and legal for about two weeks at a time.
-    Rumbo (Spanish for <i>heading</i>) shows where the Bureau of Land Management, the
+    Paraje (Spanish for a <i>spot</i>, often a remote one) shows where the Bureau of Land Management, the
     U.S. Forest Service and the Oregon Department of Forestry manage land in Oregon, so you can find a spot.</p>
     <p>Tap the map to see who manages a spot and the rules that apply, or use the
     location button to check where you're standing. The layers button switches base
@@ -57,9 +57,9 @@
     Base maps are from <a href="https://protomaps.com">Protomaps</a>
     (<a href="https://openstreetmap.org/copyright">OpenStreetMap</a> data) and the
     <a href="https://www.usgs.gov/programs/national-geospatial-program/national-map">USGS National Map</a>.</p>
-    <p><b>Rumbo shows who manages land, not whether a spot is open.</b>
+    <p><b>Paraje shows who manages land, not whether a spot is open.</b>
     Check posted closures, fire restrictions and legal access before you head out.</p>
-    <p class="small"><a href="https://github.com/austigon/rumbo_web">source</a></p>
+    <p class="small"><a href="https://github.com/austigon/paraje">source</a></p>
   </section>
 </aside>
 

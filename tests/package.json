@@ -1,7 +1,7 @@
 {
-  "name": "rumbo-map-tests",
+  "name": "paraje-tests",
   "private": true,
-  "description": "Smoke test for the Rumbo site. The site itself has no build step; this folder only holds test tooling.",
+  "description": "Smoke test for the Paraje site. The site itself has no build step; this folder only holds test tooling.",
   "scripts": {
     "smoke": "node --no-deprecation smoke.js"
   },

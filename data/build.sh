@@ -21,7 +21,7 @@ python3 fetch.py land.geojsonseq edges.geojsonseq
 
 "$TIPPECANOE" \
   -o ../oregon.pmtiles --force \
-  -n "Rumbo: BLM, USFS and ODF land in Oregon" \
+  -n "Paraje: BLM, USFS and ODF land in Oregon" \
   -A 'Land status: <a href="https://gis.blm.gov/orarcgis/rest/services/Land_Status">BLM Oregon</a>, <a href="https://www.oregon.gov/odf/aboutodf/pages/mapsdata.aspx">ODF</a>' \
   -L land:land.geojsonseq \
   -L edges:edges.geojsonseq \

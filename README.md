@@ -1,8 +1,8 @@
-# Rumbo: camp for free in Oregon
+# Paraje: camp for free in Oregon
 
 A simple, fast web map of the land in Oregon where you can dispersed camp for free: land managed by the **Bureau of Land Management** (yellow), the **U.S. Forest Service** (green) and the **Oregon Department of Forestry** (light blue). Pan and zoom like any web map. Tap a spot to see who manages it and the camping rules that apply, or use the location button to check where you're standing, which is what it's built for on a phone in the field.
 
-This is the second version of Rumbo. The [first](https://github.com/austigon/Rumbo) was a Rust/Axum server written by hand for CS 523. It proxied a whole new map image from BLM for every pan or zoom. This one has no server at all.
+Paraje (Spanish for a spot, often a remote one) is the second version of Rumbo. The [first](https://github.com/austigon/Rumbo) was a Rust/Axum server written by hand for CS 523. It proxied a whole new map image from BLM for every pan or zoom. This one has no server at all.
 
 ## How it works
 
@@ -78,7 +78,7 @@ npm run smoke          # needs ../oregon.pmtiles from data/build.sh
 - Base maps: [Protomaps](https://protomaps.com) with [OpenStreetMap](https://openstreetmap.org/copyright) data, [USGS The National Map](https://www.usgs.gov/programs/national-geospatial-program/national-map) imagery, and [elevation tiles](https://registry.opendata.aws/terrain-tiles/) from AWS Open Data (Mapzen, USGS 3DEP) for hillshade
 - Camping rules: [BLM camping](https://www.blm.gov/camping), the 2005 Oregon/Washington supplementary rules [70 FR 48584](https://www.govinfo.gov/content/pkg/FR-2005-08-18/pdf/05-16162.pdf), [USFS dispersed camping](https://www.fs.usda.gov/visit/know-before-you-go), and ODF's [camping page](https://www.oregon.gov/odf/recreation/Pages/camp.aspx) and [OAR 629-025](https://secure.sos.state.or.us/oard/displayDivisionRules.action?selectedDivision=2830)
 
-**Rumbo shows who manages land, not whether a spot is open.** Check posted closures, [fire restrictions](https://www.blm.gov/orwafire) and legal access before you head out.
+**Paraje shows who manages land, not whether a spot is open.** Check posted closures, [fire restrictions](https://www.blm.gov/orwafire) and legal access before you head out.
 
 ## AI assistance
 
