@@ -26,8 +26,8 @@ Decided 2026-12-17 after comparing USGS topo, USGS relief, Esri canvases, OpenFr
 |---|---|---|
 | 1 | Satellite (default) | USGS imagery |
 | 2 | Topographic | Protomaps light + soft hillshade |
-| 3 | Shaded relief | hillshade, with Protomaps light roads and labels |
-| 4 | Dark gray | Protomaps dark |
+| 3 | Dark gray | Protomaps dark |
+| 4 | Shaded relief | hillshade, with Protomaps light roads and labels |
 
 Light gray (Protomaps grayscale) was dropped on 2026-12-17: too close to Topographic to earn a slot. Old `&base=gray` links fall back to the default. Satellite became key 1 and the default for new visitors at the same time.
 

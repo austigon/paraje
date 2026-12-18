@@ -95,11 +95,11 @@ async function main() {
       await ready(page);
       await page.locator("#map").click({ position: { x: 5, y: 5 } }); // focus the page
       assert.deepEqual(await shown(page), ["sat"], "new visitors start on satellite");
-      await page.keyboard.press("3");
+      await page.keyboard.press("4");
       assert.ok((await shown(page)).includes("hill-full"));
       assert.match(page.url(), /base=relief/);
       if (haveBasemap) {
-        await page.keyboard.press("4");
+        await page.keyboard.press("3");
         assert.deepEqual(await shown(page), ["dark:earth"]);
         await page.keyboard.press("2");
         assert.deepEqual(await shown(page), ["hill-soft", "light:earth"]);
@@ -111,7 +111,7 @@ async function main() {
     });
 
     await check("hold Space to peek at satellite", async () => {
-      await page.keyboard.press("3");
+      await page.keyboard.press("4");
       await page.keyboard.down(" ");
       assert.deepEqual(await shown(page), ["sat"]);
       await page.keyboard.up(" ");
@@ -183,7 +183,7 @@ async function main() {
       if (haveBasemap) {
         // Off any other base map: light off → dark gray, light on → topographic.
         await d.locator("#map").click({ position: { x: 5, y: 5 } });
-        await d.keyboard.press("3");
+        await d.keyboard.press("4");
         await toggle.click();
         assert.match(d.url(), /base=dark/);
         await d.waitForTimeout(1000);

@@ -3,8 +3,8 @@
 //
 //   1 Satellite     USGS imagery (the default)
 //   2 Topographic   Protomaps light + soft hillshade
-//   3 Shaded relief hillshade, with roads and labels on top
-//   4 Dark gray     Protomaps dark
+//   3 Dark gray     Protomaps dark
+//   4 Shaded relief hillshade, with roads and labels on top
 //
 // The Protomaps looks come from basemap.pmtiles (Oregon, OpenStreetMap data,
 // built by data/build.sh). Hillshade is drawn by MapLibre from open elevation
@@ -23,8 +23,8 @@ import { getHashParam, setHashParam } from "./hash.js";
 export const BASES = [
   { id: "sat", name: "Satellite", groups: ["sat"], vector: false },
   { id: "topo", name: "Topographic", groups: ["light-base", "hill-soft", "light-top"], vector: true },
-  { id: "relief", name: "Shaded relief", groups: ["hill-full", "light-top"], vector: false },
   { id: "dark", name: "Dark gray", groups: ["dark-base", "dark-top"], vector: true },
+  { id: "relief", name: "Shaded relief", groups: ["hill-full", "light-top"], vector: false },
 ];
 const FLAVORS = { light: "light", dark: "dark" };
 // Base map layers that would compete with the land colors or add clutter.
