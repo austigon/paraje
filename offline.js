@@ -160,6 +160,11 @@ export function setupOfflineUI({ state, meta, box, useFiles, el, action, formatD
       return box.replaceChildren(...parts);
     }
     const todo = missing();
+    if (isIOS && !isStandalone() && !job) {
+      parts.push(el("p", { class: "warn" }, "On iPhone, first add Paraje to your Home Screen (Share, then " +
+        "Add to Home Screen), open it from there, and save the map there. The Home Screen app may not see " +
+        "a map saved in Safari, and Safari can delete saved maps after a week without use."));
+    }
     if (job) {
       parts.push(el("p", {}, `Saving… ${megabytes(job.done)} of ${megabytes(job.total)}. `,
         action("cancel", () => job?.controller.abort())));
@@ -191,10 +196,6 @@ export function setupOfflineUI({ state, meta, box, useFiles, el, action, formatD
     if (error) parts.push(el("p", { class: "warn" }, `Couldn't save: ${error}.`));
     parts.push(el("p", { class: "small gray" },
       "Satellite and Shaded relief work offline only where you've already looked."));
-    if (isIOS && !isStandalone()) {
-      parts.push(el("p", { class: "small" }, "On iPhone, add Paraje to your Home Screen (Share, then Add to Home Screen) " +
-        "and open it from there. Otherwise Safari may delete the saved map after a week without use."));
-    }
     box.replaceChildren(...parts);
   }
 

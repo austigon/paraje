@@ -107,15 +107,38 @@ document.getElementById("about-close").addEventListener("click", () =>
 
 const formatDate = (iso) => new Date(iso + "T12:00:00Z").toLocaleDateString("en-US",
   { month: "short", day: "numeric", year: "numeric" });
+// The date line under the panel, which also says when offline land data is
+// missing or unreadable, so a blank map has an explanation.
+let packError = null;
 function showDataDate() {
+  const line = document.getElementById("data-date");
   const saved = styleOptions.landUrl.includes("?pack=") && offline.packs.land.saved;
   const built = saved ? saved.version : meta.built;
-  if (built) {
-    document.getElementById("data-date").textContent =
-      `${saved ? "Offline land data" : "Land data"} from ${formatDate(built)}.`;
+  line.classList.remove("warn");
+  if (packError) {
+    line.classList.add("warn");
+    line.textContent = `The saved map couldn't be read (${packError}).`;
+  } else if (!saved && !navigator.onLine) {
+    line.classList.add("warn");
+    line.textContent = "You're offline and the map isn't saved in this app, so land can't be shown. " +
+      "Save it from \"offline\" when you have signal.";
+  } else if (built) {
+    line.textContent = `${saved ? "Offline land data" : "Land data"} from ${formatDate(built)}.`;
   }
 }
 showDataDate();
+window.addEventListener("online", showDataDate);
+window.addEventListener("offline", showDataDate);
+// A saved copy that fails to load: say so instead of showing a blank map.
+map.on("error", (e) => {
+  const url = e.sourceId && map.getSource(e.sourceId)?.url;
+  if (!packError && url?.includes("?pack=")) {
+    packError = String(e.error?.message ?? e.error ?? "unknown error").slice(0, 120);
+    console.warn("saved map:", e.error);
+    showDataDate();
+    layout();
+  }
+});
 
 document.getElementById("offline-link").addEventListener("click", (e) => {
   e.preventDefault();

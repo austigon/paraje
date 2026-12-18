@@ -298,6 +298,13 @@ async function main() {
         assert.deepEqual(await o.evaluate(async () => (await caches.keys()).filter((k) => k.startsWith("paraje-pack-"))), []);
       });
 
+      await check("offline with nothing saved: the page says why land is missing", async () => {
+        await octx.setOffline(true);
+        await o.waitForFunction(() => /isn't saved in this app/.test(document.querySelector("#data-date").innerText));
+        await octx.setOffline(false);
+        await o.waitForFunction(() => /Land data from/.test(document.querySelector("#data-date").innerText));
+      });
+
       await check("a cut-off save resumes where it stopped", async () => {
         await o.locator("#save-offline").click();
         await o.waitForFunction(() => /Saving… [1-9]/.test(document.querySelector("#offline-status").innerText));
