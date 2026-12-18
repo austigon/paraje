@@ -90,6 +90,7 @@ Decided 2026-12-17 in its own design interview.
 Added 2026-12-17.
 - A third switch, **water** (key W, on at first visit): lakes and reservoirs (blue fill `#4da6ff`), rivers and creeks (lines `#1a75ff`) from the base map's OpenStreetMap water, drawn above the land colors so they show through them. Rivers from about z7, creeks from about z12. Canals and ditches are left out. No new data: it reads `basemap.pmtiles`, so it works offline once saved.
 - OpenStreetMap doesn't record which creeks are intermittent, and creek coverage is thin in the high desert (the Owyhee has almost none mapped). USGS NHD would be complete but is a large new download; left for later.
+- While the water switch is on, the base map's own water layers are hidden (they sat above the overlay, so lakes showed cyan on Topographic and dark on Dark gray). Water names are white with a dark blue edge on every base map.
 - **State forest** changed from light blue `#99ccff` to lavender `#cc99ff` (outline `#7a3db8`) so blue only means water.
 
 ## Delivery

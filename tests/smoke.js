@@ -181,9 +181,15 @@ async function main() {
         await page.reload();
         await ready(page);
         assert.ok(await drawn(page, ["water-fill", "water-rivers", "water-creeks"]) > 0, "no water drawn");
+        // The base map's own water steps aside, or it would cover the blue.
+        assert.ok(!(await visible(page, "light:water")), "base map water still drawn over the water layer");
+        await page.keyboard.press("3");
+        assert.ok(!(await visible(page, "dark:water")));
+        await page.keyboard.press("2");
         await page.locator("#map").click({ position: { x: 5, y: 5 } });
         await page.keyboard.press("w");
         assert.ok(!(await visible(page, "water-creeks")));
+        assert.ok(await visible(page, "light:water"), "base map water back when the layer is off");
         await page.keyboard.press("w");
         assert.ok(await visible(page, "water-creeks"));
       });

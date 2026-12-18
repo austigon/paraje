@@ -118,9 +118,16 @@ function landLayers() {
   ];
 }
 
-/** Whether a layer shows, given its group (base map) and switch (road layers). */
+/**
+ * Whether a layer shows, given its group (base map) and switch (road and water
+ * layers). A switch of "!water" means "only while the water switch is off".
+ */
+const switchAllows = (sw, switches) => !sw || (sw.startsWith("!") ? !switches[sw.slice(1)] : Boolean(switches[sw]));
 const isVisible = (meta, groups, switches) =>
-  (!meta?.group || groups.has(meta.group)) && (!meta?.switch || switches[meta.switch]);
+  (!meta?.group || groups.has(meta.group)) && switchAllows(meta?.switch, switches);
+// The base map's own water, which the water layer (roads.js) replaces while
+// it's on; otherwise the base map's water would cover it.
+const BASE_WATER = new Set(["water", "water_stream", "water_river"]);
 
 /**
  * The full style, with `baseId` visible. `basemapUrl` null means no Protomaps
@@ -131,7 +138,9 @@ export function buildStyle({ landUrl, basemapUrl, baseId, switches = {}, forests
   const groups = new Set(BASES.find((b) => b.id === baseId).groups);
   const tag = (layer, group) => {
     const metadata = { ...layer.metadata, group };
-    if (isRoadLayer(layer.id.split(":").pop())) metadata.switch = "roads";
+    const baseId = layer.id.split(":").pop();
+    if (isRoadLayer(baseId)) metadata.switch = "roads";
+    if (layer.id.includes(":") && BASE_WATER.has(baseId)) metadata.switch = "!water";
     return { ...layer, metadata, layout: { ...layer.layout, visibility: isVisible(metadata, groups, switches) ? "visible" : "none" } };
   };
   const show = (layer) => ({ ...layer, layout: { ...layer.layout, visibility: isVisible(layer.metadata, groups, switches) ? "visible" : "none" } });
@@ -167,6 +176,10 @@ export function buildStyle({ landUrl, basemapUrl, baseId, switches = {}, forests
           layer.filter = [...layer.filter, ["!=", "kind_detail", "track"]];
         }
         if (isRoadFill(layer)) layer.paint = { ...layer.paint, "line-color": COLORS.road };
+        // Water names: white with a dark blue edge, readable on the water layer's blue.
+        if (/^water_(label|waterway_label)/.test(l.id)) {
+          layer.paint = { ...layer.paint, "text-color": "#ffffff", "text-halo-color": "#174a87", "text-halo-width": 1.5 };
+        }
         const tagged = tag(layer, `${group}-${i < split ? "base" : "top"}`);
         (i < split ? middle : i < labelsFrom ? topLines : labels).push(tagged);
         // Satellite has no roads of its own: it borrows the light map's roads
