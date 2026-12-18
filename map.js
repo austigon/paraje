@@ -8,6 +8,7 @@ import { AGENCIES, agencyName, landOrigin, placeName, RULES } from "./land.js";
 import { BASES, buildStyle, initialBase, setupBaseSwitching } from "./basemaps.js";
 import { getHashParam, setHashParam } from "./hash.js";
 import { prepareOffline, setupOfflineUI } from "./offline.js";
+import { COLORS, NO_MVUM_PLACES, TAPPABLE, describeRoad, loadSwitches } from "./roads.js";
 
 const OREGON = [[-124.7, 41.9], [-116.4, 46.3]];
 const PRECISE_ZOOM = 10; // below this, small parcels are simplified away
@@ -23,12 +24,15 @@ maplibregl.addProtocol("pmtiles", protocol.tile);
 // Without the file, only the USGS base maps (relief, satellite) are offered.
 // data.json (written by data/build.sh) says when the data was built, whether
 // the base map file exists, and how big the files are.
-const [meta, offline] = await Promise.all([
+// forests.json: national forest boundaries, for hiding OpenStreetMap tracks
+// where the Forest Service's own road map applies (roads.js).
+const [meta, offline, forests] = await Promise.all([
   fetch("data.json").then((r) => r.json()).catch(() => ({})),
   prepareOffline(),
+  fetch("forests.json").then((r) => (r.ok ? r.json() : null)).catch(() => null),
 ]);
 // Offline with no saved data.json: fall back on what the saved packs say.
-meta.built ??= offline.packs.land.saved?.version;
+meta.built ??= offline.packs.land.saved?.version.slice(0, 10);
 meta.basemap ??= offline.packs.basemap.saved?.version ?? false;
 // Saved for offline: read the map from the saved copies (see offline.js).
 const landUrl = offline.landUrl ?? new URL("oregon.pmtiles", location.href).href;
@@ -36,7 +40,7 @@ const override = new URLSearchParams(location.search).get("basemap");
 const basemapUrl = override ? new URL(override, location.href).href
   : offline.basemapUrl ?? new URL("basemap.pmtiles", location.href).href;
 const haveBasemap = Boolean(override || meta.basemap || offline.basemapUrl);
-const styleOptions = { landUrl, basemapUrl: haveBasemap ? basemapUrl : null };
+const styleOptions = { landUrl, basemapUrl: haveBasemap ? basemapUrl : null, forests, switches: loadSwitches() };
 const available = BASES.filter((b) => haveBasemap || !b.vector).map((b) => b.id);
 // Start on the URL's base map, else satellite (the first).
 const startBase = initialBase(available);
@@ -113,7 +117,7 @@ let packError = null;
 function showDataDate() {
   const line = document.getElementById("data-date");
   const saved = styleOptions.landUrl.includes("?pack=") && offline.packs.land.saved;
-  const built = saved ? saved.version : meta.built;
+  const built = saved ? saved.version.slice(0, 10) : meta.built;
   line.classList.remove("warn");
   if (packError) {
     line.classList.add("warn");
@@ -173,11 +177,20 @@ let following = false; // the sheet tracks GPS
 let lastGps = null; // { lng, lat, accuracy }
 const marker = new maplibregl.Marker({ color: "red" });
 
+/** The road or trail nearest a point (within a finger's width), or null. */
+function roadAt(lngLat) {
+  const { x, y } = map.project(lngLat);
+  const r = phone.matches ? 14 : 8;
+  const layers = TAPPABLE.filter((id) => map.getLayer(id));
+  const hits = map.queryRenderedFeatures([[x - r, y - r], [x + r, y + r]], { layers });
+  return hits[0] ?? null;
+}
+
 function showTapped(lngLat) {
   following = false;
   marker.setLngLat(lngLat).addTo(map);
   setPin(lngLat);
-  render({ kind: "tap", lngLat, props: landAt(lngLat) });
+  render({ kind: "tap", lngLat, props: landAt(lngLat), road: roadAt(lngLat) });
 }
 
 function showGps() {
@@ -270,7 +283,19 @@ function legend() {
   return Object.values(AGENCIES).flatMap((a) =>
     [el("span", { class: "swatch", style: `background:${a.color}` }), a.short, " "]);
 }
-document.querySelector(".legend").append(...legend());
+/** A short line sample for the road key: color, and dashed/dotted. */
+const lineKey = (color, style = "solid", edge) =>
+  el("span", { class: "line-key", style: `border-top:3px ${style} ${color};${edge ? `outline:1px solid ${edge};` : ""}` });
+function roadLegend() {
+  return [
+    lineKey(COLORS.road, "solid", COLORS.roadEdge), "roads ",
+    lineKey(COLORS.rough), "rough roads ",
+    lineKey(COLORS.trail, "dashed"), "motorized trails ",
+    lineKey("#666666", "dotted"), "seasonal ",
+    lineKey(COLORS.closed, "dotted"), "closed today",
+  ];
+}
+document.querySelector(".legend").append(...legend(), el("br"), ...roadLegend());
 
 const panel = document.getElementById("panel");
 const detailsBox = document.getElementById("details");
@@ -302,6 +327,14 @@ function render(spot) {
     });
     toggle.classList.add("toggle", "small", "arial");
 
+    // A tapped road or trail comes first: can I drive here, then can I camp here.
+    if (spot.road) {
+      const road = describeRoad(spot.road);
+      summary.push(el("div", { class: "road" },
+        el("h2", {}, road.title),
+        ...road.lines.map((line) => el("p", { class: line.includes("closed today") ? "warn" : "" }, line)),
+        el("p", { class: "small gray" }, road.note)));
+    }
     summary.push(
       el("div", { class: "summary" }, el("h2", {}, title), toggle),
       el("p", { class: "small" },
@@ -332,6 +365,10 @@ function render(spot) {
 
     if (props) {
       details.push(el("p", {}, el("b", {}, "Land origin: "), landOrigin(props.agency, props.origin)), tools);
+      if (props.agency === "USFS" && NO_MVUM_PLACES.test(props.place ?? "")) {
+        details.push(el("p", { class: "warn" }, "This forest has no motor vehicle use map online, so its " +
+          "roads aren't shown as open or closed. Check with the ranger district which roads you can drive."));
+      }
       const rules = RULES[props.agency];
       if (rules) {
         details.push(

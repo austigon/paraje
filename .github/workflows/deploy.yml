@@ -72,9 +72,9 @@ jobs:
       - name: Assemble site
         run: |
           mkdir _site
-          cp -r index.html style.css map.js land.js basemaps.js hash.js offline.js sw.js \
+          cp -r index.html style.css map.js land.js basemaps.js hash.js offline.js roads.js sw.js \
             manifest.webmanifest icons vendor \
-            oregon.pmtiles basemap.pmtiles data.json _site/
+            oregon.pmtiles basemap.pmtiles data.json forests.json _site/
 
       - uses: actions/configure-pages@v6
       - uses: actions/upload-pages-artifact@v5

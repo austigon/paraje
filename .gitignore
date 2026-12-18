@@ -1,5 +1,8 @@
 data/*.geojsonseq
+data/forests.json
+forests.json
 *.pmtiles
 node_modules/
 data.json
 basemap.pmtiles
+__pycache__/

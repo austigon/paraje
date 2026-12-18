@@ -133,6 +133,69 @@ async function main() {
       assert.equal(await page.locator(".base-panel").count(), 0);
     });
 
+    // ---- Road layer ----
+    const visible = (pg, id) => pg.evaluate((id) => window.__map.getLayoutProperty(id, "visibility") !== "none", id);
+    const drawn = (pg, ids) => pg.evaluate((ids) =>
+      window.__map.queryRenderedFeatures({ layers: ids.filter((id) => window.__map.getLayer(id)) }).length, ids);
+
+    await check("road tap: a Forest Service road says who may drive it and when", async () => {
+      await page.goto(`${BASE}#map=14/43.95/-121.55&base=topo`);
+      await ready(page);
+      const pt = await page.evaluate(() => {
+        const f = window.__map.queryRenderedFeatures({ layers: ["mvum-rough", "mvum-rough-seasonal"] })[0];
+        const c = f.geometry.coordinates;
+        return window.__map.project(f.geometry.type === "LineString" ? c[Math.floor(c.length / 2)] : c[0][0]);
+      });
+      const box = await page.locator("#map").boundingBox();
+      await page.mouse.click(box.x + pt.x, box.y + pt.y);
+      const text = await panelText(page);
+      assert.match(text, /Road \d+/);
+      assert.match(text, /High-clearance vehicles|passenger car/);
+      assert.match(text, /Open (all year|\d\d\/\d\d)/);
+      assert.match(text, /Deschutes NF/, "the land answer follows the road");
+      await shot(page, "road-tap");
+    });
+
+    await check("road switches: H hides rough roads and is remembered, T shows trails", async () => {
+      assert.ok(await visible(page, "mvum-rough"));
+      assert.ok(!(await visible(page, "mvum-trails")), "trails start off");
+      await page.locator("#map").click({ position: { x: 5, y: 5 } });
+      await page.keyboard.press("h");
+      assert.ok(!(await visible(page, "mvum-rough")));
+      await page.reload();
+      await ready(page);
+      assert.ok(!(await visible(page, "mvum-rough")), "the choice survives a reload");
+      await page.locator("#map").click({ position: { x: 5, y: 5 } });
+      await page.keyboard.press("h");
+      await page.keyboard.press("t");
+      assert.ok(await visible(page, "mvum-rough"));
+      assert.ok(await visible(page, "mvum-trails"));
+      await page.keyboard.press("t");
+      await page.locator(".base-ctrl button").first().click();
+      assert.equal(await page.locator(".switch-row").count(), 3);
+      await page.locator('[data-switch="roads"]').uncheck();
+      assert.ok(!(await visible(page, "mvum-car")));
+      await page.locator('[data-switch="roads"]').check();
+      await page.keyboard.press("Escape");
+    });
+
+    await check("forests with no road map say so", async () => {
+      await page.goto(`${BASE}#map=12/44.6/-118.6&pin=44.6,-118.6`);
+      await waitFor(page, /no motor vehicle use map online/);
+    });
+
+    if (haveBasemap) {
+      await check("dirt tracks: drawn on BLM land, hidden inside MVUM forests", async () => {
+        await page.goto(`${BASE}#map=13/43.0/-117.5&base=topo`);
+        await ready(page);
+        assert.ok(await drawn(page, ["osm-tracks"]) > 0, "no tracks on BLM land");
+        await page.goto(`${BASE}#map=13/43.95/-121.55&base=topo`);
+        await page.reload();
+        await ready(page);
+        assert.equal(await drawn(page, ["osm-tracks"]), 0, "tracks drawn inside the Deschutes");
+      });
+    }
+
     await check("land data date shown", async () => {
       assert.match(await page.locator("#data-date").innerText(), /Land data from/);
     });

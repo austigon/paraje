@@ -146,7 +146,7 @@ const isStandalone = () => navigator.standalone === true || matchMedia("(display
  */
 export function setupOfflineUI({ state, meta, box, useFiles, el, action, formatDate }) {
   const kinds = ["land", ...(meta.basemap ? ["basemap"] : [])];
-  const version = { land: meta.built, basemap: meta.basemap };
+  const version = { land: meta.version ?? meta.built, basemap: meta.basemap };
   const size = (kind) => meta.sizes?.[kind] ?? 0;
   let job = null; // { controller, done, total } while saving
 
@@ -170,7 +170,7 @@ export function setupOfflineUI({ state, meta, box, useFiles, el, action, formatD
         action("cancel", () => job?.controller.abort())));
       parts.push(el("p", { class: "small gray" }, "Keep this page open until it's done."));
     } else if (todo.length === 0) {
-      const date = formatDate(state.packs.land.saved.version);
+      const date = formatDate(state.packs.land.saved.version.slice(0, 10));
       parts.push(el("p", {}, `Saved for offline: land data from ${date}. `,
         action(`remove (${megabytes(savedBytes())})`, remove)));
       if (state.packs.land.saved.version < version.land) {

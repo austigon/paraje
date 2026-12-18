@@ -16,13 +16,14 @@
 // Packs are written by the page (offline.js), not here, so a download shows
 // progress and can be cancelled. See docs/DESIGN.md, "Offline".
 
-const SHELL = "paraje-shell-v1";
+const SHELL = "paraje-shell-v2";
 const ASSETS = "paraje-assets"; // fonts and icon sprites from protomaps.github.io
 const TILES = "paraje-tiles"; // satellite and elevation tiles
 const MAX_TILES = 4000; // about 150-200 MB of satellite imagery
 
 const SHELL_FILES = [
-  "index.html", "data.json", "style.css", "map.js", "land.js", "basemaps.js", "hash.js", "offline.js",
+  "index.html", "data.json", "forests.json", "style.css", "map.js", "land.js", "basemaps.js", "hash.js",
+  "offline.js", "roads.js",
   "manifest.webmanifest", "icons/icon-192.png", "icons/icon-512.png", "icons/apple-touch-icon.png",
   "vendor/maplibre-gl.mjs", "vendor/maplibre-gl-worker.mjs", "vendor/maplibre-gl.css",
   "vendor/pmtiles.js", "vendor/protomaps-basemaps.js",

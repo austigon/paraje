@@ -1,7 +1,9 @@
 #!/usr/bin/env bash
 # Build the site's data files in the repo root:
-#   oregon.pmtiles   land parcels (layer "land") and agency outlines (layer "edges"),
-#                    from BLM's and ODF's live services
+#   oregon.pmtiles   land parcels (layer "land"), agency outlines ("edges"), and
+#                    Forest Service MVUM roads ("roads") and motorized trails
+#                    ("trails"), from BLM's, ODF's and the Forest Service's services
+#   forests.json     simplified national forest boundaries, for the road layer
 #   basemap.pmtiles  Oregon cut out of the latest Protomaps daily build
 #                    (OpenStreetMap data), for the vector base maps
 #   data.json        the build date, shown on the page
@@ -16,15 +18,18 @@ cd "$(dirname "$0")"
 TIPPECANOE="${TIPPECANOE:-tippecanoe}"
 PMTILES="${PMTILES:-pmtiles}"
 
-# ---- Land ----
-python3 fetch.py land.geojsonseq edges.geojsonseq
+# ---- Land and roads ----
+python3 fetch.py .
+cp forests.json ../forests.json
 
 "$TIPPECANOE" \
   -o ../oregon.pmtiles --force \
   -n "Paraje: BLM, USFS and ODF land in Oregon" \
-  -A 'Land status: <a href="https://gis.blm.gov/orarcgis/rest/services/Land_Status">BLM Oregon</a>, <a href="https://www.oregon.gov/odf/aboutodf/pages/mapsdata.aspx">ODF</a>' \
+  -A 'Land status: <a href="https://gis.blm.gov/orarcgis/rest/services/Land_Status">BLM Oregon</a>, <a href="https://www.oregon.gov/odf/aboutodf/pages/mapsdata.aspx">ODF</a>; roads: <a href="https://www.fs.usda.gov/visit/maps/mvum">USFS MVUM</a>' \
   -L land:land.geojsonseq \
   -L edges:edges.geojsonseq \
+  -L roads:roads.geojsonseq \
+  -L trails:trails.geojsonseq \
   -Z4 -z14 \
   --read-parallel --quiet \
   --detect-shared-borders \
@@ -49,8 +54,9 @@ else
 fi
 
 # data.json tells the page:
-#   built    the land data date, shown as "land data from …"; also the version
-#            of a saved offline copy, so a new build updates it
+#   built    the land data date, shown as "land data from …"
+#   version  when oregon.pmtiles was made, to the second: the version of a saved
+#            offline copy, so any rebuild (even two in one day) updates it
 #   basemap  the base map file's date (its version), or false if there's none
 #   sizes    bytes of each file, for the "save for offline" button
 size() { stat -c %s "$1"; }
@@ -58,8 +64,9 @@ basemap=false; basemap_size=0
 if [[ -f ../basemap.pmtiles ]]; then
   basemap="\"$(date -u -r ../basemap.pmtiles +%Y-%m-%d)\""; basemap_size=$(size ../basemap.pmtiles)
 fi
-printf '{"built":"%s","basemap":%s,"sizes":{"land":%s,"basemap":%s}}\n' \
-  "$(date -u +%Y-%m-%d)" "$basemap" "$(size ../oregon.pmtiles)" "$basemap_size" > ../data.json
+printf '{"built":"%s","version":"%s","basemap":%s,"sizes":{"land":%s,"basemap":%s}}\n' \
+  "$(date -u +%Y-%m-%d)" "$(date -u -r ../oregon.pmtiles +%Y-%m-%dT%H%M%S)" \
+  "$basemap" "$(size ../oregon.pmtiles)" "$basemap_size" > ../data.json
 
 ls -lh ../*.pmtiles
 cat ../data.json

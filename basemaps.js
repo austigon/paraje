@@ -18,6 +18,7 @@
 import * as maplibregl from "./vendor/maplibre-gl.mjs";
 import { AGENCIES } from "./land.js";
 import { getHashParam, setHashParam } from "./hash.js";
+import { SWITCHES, roadLabels, roadLines, saveSwitches } from "./roads.js";
 
 // In key order; the first is the default for new visitors.
 export const BASES = [
@@ -31,6 +32,11 @@ const FLAVORS = { light: "light", dark: "dark" };
 const HIDDEN = new Set(["landcover", "landuse_park", "landuse_urban_green", "pois", "address_label"]);
 // Protomaps layers below this one are base fills; the land colors go above them.
 const FIRST_TOP_LAYER = "roads_runway";
+// From this one up, Protomaps layers are labels; the road overlays go below them.
+const FIRST_LABEL_LAYER = "water_waterway_label";
+// The base map's car roads, which the "roads" switch turns on and off: every
+// roads_* layer except runways, piers, rail and paths/tracks ("other").
+const isRoadLayer = (id) => /^roads_/.test(id) && !/runway|taxiway|pier|rail|other/.test(id);
 
 const ASSETS = "https://protomaps.github.io/basemaps-assets";
 const usgs = (service) => ({
@@ -109,14 +115,23 @@ function landLayers() {
   ];
 }
 
-/** The full style, with `baseId` visible. `basemapUrl` null means no Protomaps file. */
-export function buildStyle({ landUrl, basemapUrl, baseId }) {
+/** Whether a layer shows, given its group (base map) and switch (road layers). */
+const isVisible = (meta, groups, switches) =>
+  (!meta?.group || groups.has(meta.group)) && (!meta?.switch || switches[meta.switch]);
+
+/**
+ * The full style, with `baseId` visible. `basemapUrl` null means no Protomaps
+ * file. `switches` says which road layers are on; `forests` is the national
+ * forest boundary GeoJSON (forests.json), or null.
+ */
+export function buildStyle({ landUrl, basemapUrl, baseId, switches = {}, forests = null }) {
   const groups = new Set(BASES.find((b) => b.id === baseId).groups);
-  const tag = (layer, group) => ({
-    ...layer,
-    metadata: { ...layer.metadata, group },
-    layout: { ...layer.layout, visibility: groups.has(group) ? "visible" : "none" },
-  });
+  const tag = (layer, group) => {
+    const metadata = { ...layer.metadata, group };
+    if (isRoadLayer(layer.id.split(":").pop())) metadata.switch = "roads";
+    return { ...layer, metadata, layout: { ...layer.layout, visibility: isVisible(metadata, groups, switches) ? "visible" : "none" } };
+  };
+  const show = (layer) => ({ ...layer, layout: { ...layer.layout, visibility: isVisible(layer.metadata, groups, switches) ? "visible" : "none" } });
 
   const bottom = [
     tag({
@@ -131,17 +146,31 @@ export function buildStyle({ landUrl, basemapUrl, baseId }) {
     tag({ id: "sat", type: "raster", source: "sat" }, "sat"),
   ];
   const middle = [];
-  const top = [];
+  const topLines = [];
+  const labels = [];
   if (basemapUrl) {
     for (const [group, flavor] of Object.entries(FLAVORS)) {
       const layers = basemaps.layers("protomaps", basemaps.namedFlavor(flavor), { lang: "en" });
       const split = layers.findIndex((l) => l.id === FIRST_TOP_LAYER);
+      const labelsFrom = layers.findIndex((l) => l.id === FIRST_LABEL_LAYER);
       layers.forEach((l, i) => {
         if (HIDDEN.has(l.id)) return;
         const layer = structuredClone(l);
         layer.id = `${group}:${l.id}`;
         prefixIcons(layer, flavor);
-        (i < split ? middle : top).push(tag(layer, `${group}-${i < split ? "base" : "top"}`));
+        // Dirt tracks are drawn by the rough-roads layer instead (roads.js), and
+        // only outside forests whose road map says which are open.
+        if (/_other/.test(l.id) && Array.isArray(layer.filter) && layer.filter[0] === "all") {
+          layer.filter = [...layer.filter, ["!=", "kind_detail", "track"]];
+        }
+        const tagged = tag(layer, `${group}-${i < split ? "base" : "top"}`);
+        (i < split ? middle : i < labelsFrom ? topLines : labels).push(tagged);
+        // Satellite has no roads of its own: it borrows the light map's roads
+        // (and their names and shields) while the roads switch is on.
+        if (flavor === "light" && i >= split && isRoadLayer(l.id)) {
+          const sat = tag({ ...structuredClone(layer), id: `sat:${l.id}` }, "sat");
+          (i < labelsFrom ? topLines : labels).push(sat);
+        }
       });
     }
   }
@@ -175,17 +204,20 @@ export function buildStyle({ landUrl, basemapUrl, baseId }) {
     sources,
     layers: [
       { id: "background", type: "background", paint: { "background-color": "#ffffff" } },
-      ...bottom, ...middle, ...landLayers(), ...top,
+      ...bottom, ...middle, ...landLayers(), ...topLines,
+      ...roadLines({ forests, basemap: Boolean(basemapUrl) }).map(show),
+      ...labels, ...roadLabels().map(show),
     ],
   };
 }
 
-/** Show one base map: flip layer groups, and adjust the land colors to suit it. */
-export function applyBase(map, baseId) {
+/** Show one base map and the switched-on road layers, and suit the land colors to the base. */
+export function applyBase(map, baseId, switches = {}) {
   const groups = new Set(BASES.find((b) => b.id === baseId).groups);
   for (const layer of map.getStyle().layers) {
-    const group = layer.metadata?.group;
-    if (group) map.setLayoutProperty(layer.id, "visibility", groups.has(group) ? "visible" : "none");
+    if (layer.metadata?.group || layer.metadata?.switch) {
+      map.setLayoutProperty(layer.id, "visibility", isVisible(layer.metadata, groups, switches) ? "visible" : "none");
+    }
   }
   const onDark = baseId === "dark" || baseId === "sat";
   map.setPaintProperty("land-edge", "line-color", onDark ? byAgency("color") : byAgency("line"));
@@ -201,10 +233,11 @@ export function applyBase(map, baseId) {
 export function setupBaseSwitching(map, { styleOptions, available, initial }) {
   let current = initial;
   let peeking = null; // base shown while peeking, or null
+  const switches = styleOptions.switches; // shared with the thumbnails' styles
 
   function show(id, { remember = true } = {}) {
     if (!available.includes(id)) return;
-    applyBase(map, id);
+    applyBase(map, id, switches);
     if (remember) {
       current = id;
       setHashParam("base", id === BASES[0].id ? null : id);
@@ -224,8 +257,16 @@ export function setupBaseSwitching(map, { styleOptions, available, initial }) {
     show(current);
   }
 
+  // ---- Road layer switches ----------------------------------------------------
+  function flip(id, on = !switches[id]) {
+    switches[id] = on;
+    saveSwitches(switches);
+    applyBase(map, peeking ?? current, switches);
+    control.update(peeking ?? current, peeking);
+  }
+
   // ---- The control: a layers button and a peek button --------------------
-  const control = new BaseControl({ map, styleOptions, available, onPick: (id) => show(id), peekStart, peekEnd });
+  const control = new BaseControl({ map, styleOptions, available, onPick: (id) => show(id), onFlip: flip, peekStart, peekEnd });
   map.addControl(control, "top-right");
 
   // ---- Keyboard: 1-4 switch, hold Space to peek -----------------------------
@@ -233,7 +274,9 @@ export function setupBaseSwitching(map, { styleOptions, available, initial }) {
   document.addEventListener("keydown", (e) => {
     if (typing(e)) return;
     const n = Number(e.key);
+    const sw = SWITCHES.find((s) => s.key === e.key.toLowerCase());
     if (n >= 1 && n <= BASES.length) show(BASES[n - 1].id);
+    else if (sw) flip(sw.id);
     else if (e.key === " " && !e.repeat) { e.preventDefault(); peekStart(); }
     else if (e.key === "Escape") control.close();
   });
@@ -241,7 +284,7 @@ export function setupBaseSwitching(map, { styleOptions, available, initial }) {
   window.addEventListener("blur", peekEnd);
 
   show(current);
-  return { show, get current() { return current; } };
+  return { show, flip, get current() { return current; } };
 }
 
 /** Pick the starting base: the URL's, else the first available. */
@@ -256,8 +299,8 @@ const ICON_LAYERS = '<svg viewBox="0 0 20 20" width="20" height="20" aria-hidden
 const ICON_PEEK = '<svg viewBox="0 0 20 20" width="20" height="20" aria-hidden="true"><path d="M10 5C5.5 5 2.3 8.1 1 10c1.3 1.9 4.5 5 9 5s7.7-3.1 9-5c-1.3-1.9-4.5-5-9-5Zm0 8a3 3 0 1 1 0-6 3 3 0 0 1 0 6Z" fill="currentColor"/></svg>';
 
 class BaseControl {
-  constructor({ map, styleOptions, available, onPick, peekStart, peekEnd }) {
-    Object.assign(this, { map, styleOptions, available, onPick, peekStart, peekEnd });
+  constructor({ map, styleOptions, available, onPick, onFlip, peekStart, peekEnd }) {
+    Object.assign(this, { map, styleOptions, available, onPick, onFlip, peekStart, peekEnd });
     this.minis = [];
   }
 
@@ -267,8 +310,8 @@ class BaseControl {
 
     this.button = document.createElement("button");
     this.button.type = "button";
-    this.button.title = `Base maps (keys 1–${BASES.length})`;
-    this.button.setAttribute("aria-label", "Base maps");
+    this.button.title = `Base maps and roads (keys 1–${BASES.length}, ${SWITCHES.map((s) => s.key.toUpperCase()).join(" ")})`;
+    this.button.setAttribute("aria-label", "Base maps and roads");
     this.button.setAttribute("aria-expanded", "false");
     this.button.innerHTML = ICON_LAYERS;
     this.button.addEventListener("click", () => (this.panel ? this.close() : this.open()));
@@ -298,6 +341,8 @@ class BaseControl {
     this.peekButton?.setAttribute("aria-pressed", peeking ? "true" : "false");
     this.panel?.querySelectorAll("[data-base]").forEach((row) =>
       row.setAttribute("aria-pressed", row.dataset.base === shownId ? "true" : "false"));
+    this.panel?.querySelectorAll("[data-switch]").forEach((box) =>
+      (box.checked = Boolean(this.styleOptions.switches[box.dataset.switch])));
   }
 
   open() {
@@ -324,6 +369,25 @@ class BaseControl {
       panel.append(row);
       if (ok) this.minis.push(this.miniMap(thumb, base.id));
     });
+
+    // Road layers: checkboxes with their keys.
+    const roads = document.createElement("div");
+    roads.className = "switch-rows";
+    for (const sw of SWITCHES) {
+      const row = document.createElement("label");
+      row.className = "switch-row";
+      const box = document.createElement("input");
+      box.type = "checkbox";
+      box.dataset.switch = sw.id;
+      box.addEventListener("change", () => this.onFlip(sw.id, box.checked));
+      const name = document.createElement("span");
+      name.textContent = sw.name;
+      const key = document.createElement("kbd");
+      key.textContent = sw.key.toUpperCase();
+      row.append(box, name, key);
+      roads.append(row);
+    }
+    panel.append(roads);
 
     this.map.getContainer().append(panel);
     this.panel = panel;
