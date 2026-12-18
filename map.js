@@ -155,7 +155,7 @@ document.getElementById("offline-link").addEventListener("click", (e) => {
 /** Land under a point, from the rendered tiles. undefined if the point is off screen. */
 function landAt(lngLat) {
   if (!map.getBounds().contains(lngLat)) return undefined;
-  const hit = map.queryRenderedFeatures(map.project(lngLat), { layers: ["land-fill"] })[0];
+  const hit = map.queryRenderedFeatures(map.project(lngLat), { layers: ["land-query"] })[0];
   return hit ? hit.properties : null;
 }
 
@@ -175,7 +175,7 @@ function nearBoundary(lngLat, meters, here) {
 
 let following = false; // the sheet tracks GPS
 let lastGps = null; // { lng, lat, accuracy }
-const marker = new maplibregl.Marker({ color: "red" });
+const marker = new maplibregl.Marker({ color: "red", className: "tapped-pin" });
 
 /** The road nearest a point (within a finger's width), or null. */
 function roadAt(lngLat) {
@@ -288,7 +288,7 @@ const lineKey = (color, style = "solid", edge) =>
   el("span", { class: "line-key", style: `border-top:3px ${style} ${color};${edge ? `outline:1px solid ${edge};` : ""}` });
 function roadLegend() {
   return [
-    lineKey(COLORS.road, "solid", COLORS.roadEdge), "roads ",
+    lineKey(COLORS.road), "roads ",
     lineKey(COLORS.rough), "rough roads ",
     el("span", { class: "swatch", style: `background:${COLORS.water};border-color:${COLORS.waterLine}` }), "water ",
     lineKey("#666666", "dotted"), "seasonal ",

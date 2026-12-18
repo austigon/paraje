@@ -13,12 +13,13 @@
 // those stay readable.
 //
 // Switching: a layers button on the map (with live thumbnails of the current
-// spot), keys 1-4, and hold-to-peek at satellite (button, or hold Space).
+// spot), keys 1-4, switches for land, roads and water, and hold to see the
+// satellite image alone (the eye button, or hold Space).
 
 import * as maplibregl from "./vendor/maplibre-gl.mjs";
 import { AGENCIES } from "./land.js";
 import { getHashParam, setHashParam } from "./hash.js";
-import { COLORS, SWITCHES, roadLabels, roadLines, saveSwitches, waterLayers } from "./roads.js";
+import { COLORS, SWITCHES, landFilter, roadLabels, roadLines, saveSwitches, waterLayers } from "./roads.js";
 
 // In key order; the first is the default for new visitors.
 export const BASES = [
@@ -90,18 +91,28 @@ function prefixIcon(expr, prefix) {
   return ["concat", prefix, expr];
 }
 
-function landLayers() {
+function landLayers(switches) {
   return [
     {
       id: "land-fill",
       type: "fill",
       source: "land",
       "source-layer": "land",
+      filter: landFilter(switches),
       paint: {
         "fill-antialias": false, // otherwise seams show between adjacent parcels
         "fill-color": byAgency("color"),
         "fill-opacity": ["interpolate", ["linear"], ["zoom"], 5, 0.55, 12, 0.4],
       },
+    },
+    {
+      // Invisible and unfiltered: taps and GPS look land up here, so the answer
+      // is right even with a land layer switched off.
+      id: "land-query",
+      type: "fill",
+      source: "land",
+      "source-layer": "land",
+      paint: { "fill-opacity": 0 },
     },
     {
       // Outlines only where the agency changes, from the merged "edges" layer.
@@ -110,6 +121,7 @@ function landLayers() {
       source: "land",
       "source-layer": "edges",
       minzoom: 8,
+      filter: landFilter(switches),
       paint: {
         "line-color": byAgency("line"),
         "line-width": ["interpolate", ["linear"], ["zoom"], 8, 0.6, 14, 1.5],
@@ -175,6 +187,8 @@ export function buildStyle({ landUrl, basemapUrl, baseId, switches = {}, forests
         if (/_other/.test(l.id) && Array.isArray(layer.filter) && layer.filter[0] === "all") {
           layer.filter = [...layer.filter, ["!=", "kind_detail", "track"]];
         }
+        // Roads are plain magenta: no casings (the thin dark or light edges).
+        if (isRoadLayer(l.id) && /casing/.test(l.id)) return;
         if (isRoadFill(layer)) layer.paint = { ...layer.paint, "line-color": COLORS.road };
         // Water names: white with a dark blue edge, readable on the water layer's blue.
         if (/^water_(label|waterway_label)/.test(l.id)) {
@@ -221,21 +235,24 @@ export function buildStyle({ landUrl, basemapUrl, baseId, switches = {}, forests
     sources,
     layers: [
       { id: "background", type: "background", paint: { "background-color": "#ffffff" } },
-      ...bottom, ...middle, ...landLayers(), ...waterLayers({ basemap: Boolean(basemapUrl) }).map(show), ...topLines,
+      ...bottom, ...middle, ...landLayers(switches), ...waterLayers({ basemap: Boolean(basemapUrl) }).map(show), ...topLines,
       ...roadLines({ forests, basemap: Boolean(basemapUrl) }).map(show),
       ...labels, ...roadLabels().map(show),
     ],
   };
 }
 
-/** Show one base map and the switched-on road layers, and suit the land colors to the base. */
+/**
+ * Show one base map and the switched-on layers, and suit the land colors to the
+ * base. Every layer is set, so this also undoes a satellite peek.
+ */
 export function applyBase(map, baseId, switches = {}) {
   const groups = new Set(BASES.find((b) => b.id === baseId).groups);
   for (const layer of map.getStyle().layers) {
-    if (layer.metadata?.group || layer.metadata?.switch) {
-      map.setLayoutProperty(layer.id, "visibility", isVisible(layer.metadata, groups, switches) ? "visible" : "none");
-    }
+    map.setLayoutProperty(layer.id, "visibility", isVisible(layer.metadata, groups, switches) ? "visible" : "none");
   }
+  map.setFilter("land-fill", landFilter(switches));
+  map.setFilter("land-edge", landFilter(switches));
   const onDark = baseId === "dark" || baseId === "sat";
   map.setPaintProperty("land-edge", "line-color", onDark ? byAgency("color") : byAgency("line"));
   map.setPaintProperty("land-fill", "fill-opacity", baseId === "sat"
@@ -249,12 +266,12 @@ export function applyBase(map, baseId, switches = {}) {
  */
 export function setupBaseSwitching(map, { styleOptions, available, initial }) {
   let current = initial;
-  let peeking = null; // base shown while peeking, or null
+  let peeking = null; // true while holding to see the satellite image alone
   const switches = styleOptions.switches; // shared with the thumbnails' styles
 
   function show(id, { remember = true } = {}) {
     if (!available.includes(id)) return;
-    applyBase(map, id, switches);
+    if (!peeking) applyBase(map, id, switches); // a peek shows it when it ends
     if (remember) {
       current = id;
       setHashParam("base", id === BASES[0].id ? null : id);
@@ -262,15 +279,20 @@ export function setupBaseSwitching(map, { styleOptions, available, initial }) {
     control.update(remember ? id : current, peeking);
   }
 
-  // ---- Peek: hold to see satellite (or topographic, if already on satellite)
+  // ---- Peek: hold to see the satellite image alone, with nothing on top ----
   function peekStart() {
     if (peeking) return;
-    peeking = current === "sat" ? available.find((id) => id !== "sat") : "sat";
-    show(peeking, { remember: false });
+    peeking = true;
+    for (const layer of map.getStyle().layers) {
+      map.setLayoutProperty(layer.id, "visibility", layer.id === "sat" || layer.id === "background" ? "visible" : "none");
+    }
+    document.body.classList.add("peeking"); // hides the tapped pin too
+    control.update(current, peeking);
   }
   function peekEnd() {
     if (!peeking) return;
     peeking = null;
+    document.body.classList.remove("peeking");
     show(current);
   }
 
@@ -278,8 +300,8 @@ export function setupBaseSwitching(map, { styleOptions, available, initial }) {
   function flip(id, on = !switches[id]) {
     switches[id] = on;
     saveSwitches(switches);
-    applyBase(map, peeking ?? current, switches);
-    control.update(peeking ?? current, peeking);
+    if (!peeking) applyBase(map, current, switches); // a peek shows the change when it ends
+    control.update(current, peeking);
   }
 
   // ---- The control: a layers button and a peek button --------------------
@@ -335,8 +357,8 @@ class BaseControl {
 
     const peek = document.createElement("button");
     peek.type = "button";
-    peek.title = "Hold to peek at satellite (or hold Space)";
-    peek.setAttribute("aria-label", "Hold to peek at satellite");
+    peek.title = "Hold to see the satellite image alone (or hold Space)";
+    peek.setAttribute("aria-label", "Hold to see the satellite image alone");
     peek.innerHTML = ICON_PEEK;
     peek.addEventListener("pointerdown", (e) => { e.preventDefault(); peek.setPointerCapture(e.pointerId); this.peekStart(); });
     for (const ev of ["pointerup", "pointercancel", "lostpointercapture"]) peek.addEventListener(ev, () => this.peekEnd());
@@ -399,6 +421,12 @@ class BaseControl {
       box.addEventListener("change", () => this.onFlip(sw.id, box.checked));
       const name = document.createElement("span");
       name.textContent = sw.name;
+      if (sw.agency) {
+        const swatch = document.createElement("i");
+        swatch.className = "swatch";
+        swatch.style.background = AGENCIES[sw.agency].color;
+        name.prepend(swatch);
+      }
       const key = document.createElement("kbd");
       key.textContent = sw.key.toUpperCase();
       row.append(box, name, key);

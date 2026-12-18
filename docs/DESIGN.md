@@ -38,7 +38,7 @@ Light gray (Protomaps grayscale) was dropped on 2026-12-17: too close to Topogra
 - Hillshade is drawn by MapLibre from open elevation tiles (AWS Terrarium, mostly USGS 3DEP). USGS's own shaded-relief tiles are missing zooms 9–11 over Oregon.
 - Land colors sit above the base fills and below roads, water and labels. Landcover, parks and POIs are hidden because they compete with the land colors.
 - Outlines are drawn only where the agency changes (BLM's dissolved layer, plus ODF parcels), not around each parcel.
-- Switching: a layers button on the map with live thumbnails of the current spot; keys 1–4; hold the eye button or Space to peek at satellite (or at topographic, when on satellite). The URL keeps `&base=`. Share links carry it.
+- Switching: a layers button on the map with live thumbnails of the current spot; keys 1–4; hold the eye button or Space to see the satellite image alone: land, roads, water, labels and the tapped pin are all hidden until you let go (changed 2026-12-17; it used to swap only the base map). The URL keeps `&base=`. Share links carry it.
 - `basemap.pmtiles` is cut at **z14 (~290 MB)**. That's the lowest zoom that still carries forest road numbers (NFD …); z13 is ~130 MB without them, and z15 ~610 MB. MapLibre overzooms past z14. GitHub Pages allows 1 GB per site; if it outgrows that, move the file to Cloudflare R2.
 
 ## Layout and light/dark
@@ -85,6 +85,13 @@ Decided 2026-12-17 in its own design interview.
 - **Data:** MVUM roads are the layer `roads` in `oregon.pmtiles` (so they're saved offline and update monthly). Forest boundaries (`forests.json`, ~190 KB) hide OpenStreetMap tracks inside MVUM forests via a `within` filter. The base map's own track drawing is removed so tracks only come from the rough-roads layer. Roads added ~21 MB to `oregon.pmtiles` (now ~67 MB; a full offline save ~355 MB). Most of that is geometry repeated across zooms 11–14; coarser z14 detail saved almost nothing.
 - Offline land packs are now versioned by `data.json` `version` (build time to the second), so two builds on one day still update saved copies.
 - BLM's own roads data (1.8 M segments, OHV designations mostly "Unknown", legal access only filled in around Medford) was left for later.
+
+## Layer switches and rules links
+Added 2026-12-17.
+- The layers panel has six switches: **BLM land (B), national forest (F), state forest (S)**, then roads (R), rough roads (H) and water (W). All on at first visit; remembered in `localStorage` `paraje-layers`.
+- A land switch filters the drawn fill and outline by agency. Taps and GPS read an invisible, unfiltered copy (`land-query`), so the panel still names the land manager when its color is off.
+- Roads are plain magenta: the base map's road casings (thin dark or light edges) are dropped, and Forest Service car roads have no edge.
+- Each rules box links to the official rules after its first bullet: BLM's camping page and 43 CFR 8365; 36 CFR 261 and the Pacific Northwest Region's recreation pages; ODF's camping page and OAR 629-025 (Secretary of State).
 
 ## Water layer
 Added 2026-12-17.

@@ -1,90 +1,75 @@
 # Paraje: camp for free in Oregon
 
-A simple, fast web map of the land in Oregon where you can dispersed camp for free: land managed by the **Bureau of Land Management** (yellow), the **U.S. Forest Service** (green) and the **Oregon Department of Forestry** (lavender). Pan and zoom like any web map. Tap a spot to see who manages it and the camping rules that apply, or use the location button to check where you're standing, which is what it's built for on a phone in the field.
+A fast web map of the Oregon land where you can dispersed camp for free: **Bureau of Land Management** (yellow), **national forest** (green) and **state forest** (lavender). Tap a spot, or turn on GPS, to see who manages it and the camping rules, with links to the official ones. Built for a phone in the field, and it works with no signal.
 
-Paraje (Spanish for a spot, often a remote one) is the second version of Rumbo. The [first](https://github.com/austigon/Rumbo) was a Rust/Axum server written by hand for CS 523. It proxied a whole new map image from BLM for every pan or zoom. This one has no server at all.
+Paraje (Spanish for a spot, often a remote one) is the second version of [Rumbo](https://github.com/austigon/Rumbo), a Rust/Axum server written for CS 523. This one has no server at all.
+
+## Features
+
+- **Four base maps:** Satellite (the default), Topographic, Dark gray and Shaded relief, from the layers button or keys 1–4. "light off" switches to Dark gray, "light on" to Topographic.
+- **Six layers to switch on and off,** in the layers panel or by key:
+  - BLM land (B), national forest (F) and state forest (S)
+  - roads in magenta (R)
+  - rough roads in orange (H): Forest Service high-clearance roads, plus dirt tracks outside national forests
+  - water in blue (W): lakes, rivers and creeks
+- **Forest Service roads:** these come from the [Motor Vehicle Use Map](https://www.fs.usda.gov/visit/maps/mvum). Seasonal roads are dotted and turn grey on days they're closed. Tap one to see who may drive it and when.
+- **Clear view:** hold the eye button, or Space, to see the satellite image alone.
+- **Offline:** "save for offline" stores the land data and the Topographic and Dark gray maps (about 350 MB). On an iPhone, add Paraje to the Home Screen first, then save it from there.
+- **Share links:** the URL keeps the view and a pin.
 
 ## How it works
 
 ```
-BLM ArcGIS REST ──(monthly GitHub Action)──> data/fetch.py ──> GeoJSONSeq ──> tippecanoe ──> oregon.pmtiles
-                                                                                           │
-Browser: index.html + MapLibre GL + pmtiles ── HTTP range requests ────────────────────────┘
-         base tiles straight from the USGS National Map (topo / imagery)
+BLM, ODF, USFS ArcGIS services ─> data/fetch.py ─> tippecanoe ─> oregon.pmtiles ─┐
+Protomaps planet (OpenStreetMap) ─> pmtiles extract ─────────────> basemap.pmtiles ├─ static files
+Browser: MapLibre GL + pmtiles, reading tiles with HTTP range requests <───────────┘
 ```
 
-- **Data.** `data/fetch.py` pages through BLM's [Oregon ownership layer](https://gis.blm.gov/orarcgis/rest/services/Land_Status/BLM_OR_Ownership/MapServer/0) for BLM and USFS polygons (about 92,800) and ODF's [state forest layer](https://services.arcgis.com/uUvqNMGPm7axC2dD/arcgis/rest/services/StateForests_OwnershipManagedLands_View/FeatureServer/0) (about 660), and the Forest Service's [MVUM roads](https://apps.fs.usda.gov/arcx/rest/services/EDW/EDW_MVUM_01/MapServer) (about 29,500) plus simplified national forest boundaries. Every land feature keeps three attributes: agency, land origin, and place (ODF: district). [tippecanoe](https://github.com/felt/tippecanoe) turns them into vector tiles in a single [PMTiles](https://docs.protomaps.com/pmtiles/) file.
-- **Map.** [MapLibre GL JS](https://maplibre.org) draws the tiles on the GPU. The pmtiles library reads only the bytes for the tiles on screen, using HTTP range requests against a plain static file, so a tile server or database isn't needed.
-- **Lookups.** A tap reads the feature under it from the tiles already loaded, so the answer is instant and works without calling BLM. With GPS on, the panel follows your position and warns when you're too close to a boundary for GPS to be sure. Below zoom 10, small parcels are simplified away and the panel says so.
-- **Layout.** In landscape, a narrow scrollable column on the left holds the title, a "light off" toggle (dark mode), the legend, the lookup panel and About, and the map fills the rest. Portrait phones get a full-screen map with a bottom sheet.
-- **Share links.** The URL holds the map view and a pin (`#map=13/43.0/-117.5&pin=43.0,-117.5`).
-- **Base maps.** Four, switched from the layers button on the map, keys 1–4, or by holding the eye button or Space to peek at satellite: Satellite from the USGS National Map (the default), Topographic and Dark gray from [Protomaps](https://protomaps.com) (OpenStreetMap data, cut to Oregon as `basemap.pmtiles` by `data/build.sh`), and Shaded relief drawn by MapLibre from open elevation tiles. "light off" switches the map to Dark gray and "light on" to Topographic, unless it's on Satellite. All four live in one style and switch by toggling layer groups, so switching is instant. Land colors are drawn under roads, water and labels so those stay readable, and outlines are drawn only where the land manager changes.
-- **Roads and water.** Three layers you can switch on and off: roads in magenta (OpenStreetMap plus Forest Service passenger-car roads), rough roads in orange (Forest Service high-clearance roads, plus OpenStreetMap dirt tracks outside national forests), and water in blue (lakes, rivers and creeks from OpenStreetMap). Forest Service roads come from the [Motor Vehicle Use Map](https://www.fs.usda.gov/visit/maps/mvum) data; seasonal ones are dotted and turn grey when closed today. Tapping a road says who may drive it and when.
-- **Offline.** A service worker (`sw.js`) keeps the site itself available with no signal. "save for offline" (`offline.js`) stores `oregon.pmtiles` and `basemap.pmtiles` (about 335 MB) in the browser in 4 MB pieces, and the service worker answers the map's range requests from them. A cut-off save resumes. Satellite and hillshade tiles you've viewed are kept too. New land data downloads quietly and is used from the next launch; a new base map offers an "update" link. It also installs as a home-screen app (`manifest.webmanifest`).
-- **Hosting.** GitHub Pages. `.github/workflows/deploy.yml` rebuilds the tiles from BLM's live data and deploys. Until launch it runs only by hand; after, on every push and on the 1st of each month. The tile file is never committed.
+- **Data:** `data/fetch.py` downloads about 93,000 land polygons, 29,500 Forest Service roads and the national forest boundaries.
+- **Tiles:** [tippecanoe](https://github.com/felt/tippecanoe) turns them into one [PMTiles](https://docs.protomaps.com/pmtiles/) file. The base maps are an Oregon cut of [Protomaps](https://protomaps.com).
+- **Map:** [MapLibre GL JS](https://maplibre.org) reads only the tiles on screen, straight from those static files. Taps are answered from tiles already loaded, so they're instant and work offline.
+- **Offline:** the service worker (`sw.js`) stores the files in 4 MB pieces and answers range requests from them.
+- **Code:** no framework and no build step. MapLibre, pmtiles and the Protomaps styles are pinned copies in `vendor/`.
+- **Hosting:** GitHub Pages. `.github/workflows/deploy.yml` rebuilds the data, runs the tests and deploys. Until launch it runs only by hand.
 
-There's no framework and no build step. The page is `index.html`, `style.css`, `map.js`, `basemaps.js`, `hash.js`, `land.js`, `roads.js`, `offline.js` and `sw.js`, plus pinned copies of MapLibre GL 6.22.0, pmtiles 4.5.0 and @protomaps/basemaps 5.7.2 in `vendor/`. MapLibre has to be served from the same site because it starts a web worker.
+Design decisions are in [`docs/DESIGN.md`](docs/DESIGN.md).
 
 ## Running it locally
 
-You need Python 3 and tippecanoe, and for the vector base maps the [pmtiles CLI](https://github.com/protomaps/go-pmtiles/releases) (a single binary). tippecanoe isn't packaged for Fedora; build it from source:
+You need:
+- Python 3
+- [tippecanoe](https://github.com/felt/tippecanoe), built from source: `make -j tippecanoe` needs `sqlite-devel` and `zlib-ng-compat-devel` on Fedora
+- optionally the [pmtiles CLI](https://github.com/protomaps/go-pmtiles/releases), for the vector base maps
 
 ```bash
-git clone --depth 1 --branch 2.79.0 https://github.com/felt/tippecanoe.git
-cd tippecanoe && make -j tippecanoe   # needs sqlite and zlib headers (sqlite-devel, zlib-ng-compat-devel)
+TIPPECANOE=/path/to/tippecanoe PMTILES=/path/to/pmtiles ./data/build.sh   # about 10 minutes
+npx http-server -c-1 .                                                     # needs range requests
 ```
 
-Build the data (about 5 minutes, mostly waiting on BLM's server):
-
-```bash
-TIPPECANOE=/path/to/tippecanoe PMTILES=/path/to/pmtiles ./data/build.sh
-```
-
-Without the pmtiles CLI (or with `SKIP_BASEMAP=1`) the base map step is skipped, and the page offers only the two USGS base maps.
-
-Then serve the folder with a server that supports range requests. Python's `http.server` doesn't, so use:
-
-```bash
-npx http-server -c-1 .
-```
-
-Open <http://127.0.0.1:8080>. Opening `index.html` straight from disk won't work. Testing from a phone over the LAN shows the layout, but GPS needs HTTPS, so test GPS on the deployed site.
+Then open <http://127.0.0.1:8080>.
+- Python's `http.server` won't work, because it doesn't support range requests. Opening `index.html` from disk won't work either.
+- With `SKIP_BASEMAP=1`, or without pmtiles, the base map step is skipped, which leaves only Satellite and Shaded relief.
+- GPS needs HTTPS.
 
 ## Tests
 
-`tests/smoke.js` loads the page in headless Chromium and checks known spots (BLM in the Owyhee, USFS near Bend, ODF in the Tillamook, private land in Portland), share links, the phone layout, and GPS lookups. The deploy workflow runs it before every deploy.
+`tests/smoke.js` drives the page in headless Chromium. It checks known spots, the layer switches, road and water layers, GPS, share links, the phone layout and offline saving.
 
 ```bash
-cd tests && npm ci && npx playwright install chromium
-npm run smoke          # needs ../oregon.pmtiles from data/build.sh
+cd tests && npm ci && npx playwright install chromium && npm run smoke
 ```
-
-## Files
-
-| File | What's in it |
-|---|---|
-| `index.html` | the page: header, map box, lookup panel, about |
-| `style.css` | the early-web look: Times, white, web-safe colors, square edges |
-| `map.js` | MapLibre setup, click and GPS lookups, the panel, share links |
-| `basemaps.js` | the four base maps, the layers control, keys 1–4 and peek |
-| `hash.js` | reading and writing values in the URL hash |
-| `roads.js` | the road layers: styles, switches, open-today logic, the tapped-road text |
-| `offline.js` | "save for offline": downloads, resumes, quiet updates, the Offline section |
-| `sw.js` | service worker: app files, saved maps (answers range requests), tile cache |
-| `manifest.webmanifest`, `icons/` | home-screen app name and icon |
-| `land.js` | agency colors, code-to-name tables, and the BLM/USFS/ODF camping rules text |
-| `data/fetch.py` | downloads polygons from BLM (standard library only) |
-| `data/build.sh` | fetch and tile into `oregon.pmtiles`, cut `basemap.pmtiles` from Protomaps, write `data.json` |
-| `tests/smoke.js` | headless smoke test |
-| `docs/DESIGN.md` | design decisions and the milestone plan |
 
 ## Sources
 
-- Land status: BLM Oregon, [BLM_OR_Ownership](https://gis.blm.gov/orarcgis/rest/services/Land_Status/BLM_OR_Ownership/MapServer); Oregon Department of Forestry, [state forest managed lands](https://services.arcgis.com/uUvqNMGPm7axC2dD/arcgis/rest/services/StateForests_OwnershipManagedLands_View/FeatureServer)
-- Base maps: [Protomaps](https://protomaps.com) with [OpenStreetMap](https://openstreetmap.org/copyright) data, [USGS The National Map](https://www.usgs.gov/programs/national-geospatial-program/national-map) imagery, and [elevation tiles](https://registry.opendata.aws/terrain-tiles/) from AWS Open Data (Mapzen, USGS 3DEP) for hillshade
-- Camping rules: [BLM camping](https://www.blm.gov/camping), the 2005 Oregon/Washington supplementary rules [70 FR 48584](https://www.govinfo.gov/content/pkg/FR-2005-08-18/pdf/05-16162.pdf), [USFS dispersed camping](https://www.fs.usda.gov/visit/know-before-you-go), and ODF's [camping page](https://www.oregon.gov/odf/recreation/Pages/camp.aspx) and [OAR 629-025](https://secure.sos.state.or.us/oard/displayDivisionRules.action?selectedDivision=2830)
+- **Land:** BLM Oregon [land status](https://gis.blm.gov/orarcgis/rest/services/Land_Status/BLM_OR_Ownership/MapServer) and ODF [state forest lands](https://services.arcgis.com/uUvqNMGPm7axC2dD/arcgis/rest/services/StateForests_OwnershipManagedLands_View/FeatureServer)
+- **Roads:** USFS [MVUM](https://apps.fs.usda.gov/arcx/rest/services/EDW/EDW_MVUM_01/MapServer) and [forest boundaries](https://apps.fs.usda.gov/arcx/rest/services/EDW/EDW_ForestSystemBoundaries_01/MapServer)
+- **Base maps:** [Protomaps](https://protomaps.com) with [OpenStreetMap](https://openstreetmap.org/copyright) data, [USGS National Map](https://www.usgs.gov/programs/national-geospatial-program/national-map) imagery, and [elevation tiles](https://registry.opendata.aws/terrain-tiles/) (Mapzen, USGS 3DEP)
+- **Camping rules:**
+  - [BLM camping](https://www.blm.gov/programs/recreation/camping) and [43 CFR 8365](https://www.ecfr.gov/current/title-43/subtitle-B/chapter-II/subchapter-H/part-8360/subpart-8365)
+  - [36 CFR 261](https://www.ecfr.gov/current/title-36/chapter-II/part-261)
+  - ODF's [camping page](https://www.oregon.gov/odf/recreation/Pages/camp.aspx) and [OAR 629-025](https://secure.sos.state.or.us/oard/displayDivisionRules.action?selectedDivision=2830)
 
-**Paraje shows who manages land, not whether a spot is open.** Check posted closures, [fire restrictions](https://www.blm.gov/orwafire) and legal access before you head out.
+**Paraje shows who manages land, not whether a spot is open.** Check posted closures, fire restrictions and legal access before you go.
 
 ## AI assistance
 

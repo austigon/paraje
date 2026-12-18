@@ -120,6 +120,8 @@ kbd { font-family: "Courier New", monospace; font-size: 12px; color: var(--muted
 .base-ctrl button { color: var(--text); }
 .base-ctrl button[aria-pressed="true"] { background: var(--text); color: var(--bg); }
 .base-ctrl button svg { display: block; margin: auto; }
+body.peeking .tapped-pin { display: none; }
+.switch-row .swatch { margin: 0 4px 0 0; }
 
 /* ---- MapLibre's controls: square, and following light/dark ----------------- */
 .maplibregl-ctrl-group { border-radius: 0; box-shadow: none; border: 1px solid var(--line); background: var(--bg); }

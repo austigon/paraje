@@ -12,12 +12,20 @@
 // in oregon.pmtiles (data/fetch.py). Seasonal ones are dotted, and drawn grey
 // when today's date is outside their open dates.
 
+// Land layers first (one per agency), then the overlays.
 export const SWITCHES = [
+  { id: "blm", name: "BLM land", key: "b", agency: "BLM" },
+  { id: "usfs", name: "national forest", key: "f", agency: "USFS" },
+  { id: "odf", name: "state forest", key: "s", agency: "ODF" },
   { id: "roads", name: "roads", key: "r" },
   { id: "rough", name: "rough roads", key: "h" },
   { id: "water", name: "water", key: "w" },
 ];
-const DEFAULTS = { roads: true, rough: true, water: true };
+const DEFAULTS = { blm: true, usfs: true, odf: true, roads: true, rough: true, water: true };
+
+/** Style filter: only the agencies whose land switch is on. */
+export const landFilter = (on) =>
+  ["in", ["get", "agency"], ["literal", SWITCHES.filter((s) => s.agency && on[s.id]).map((s) => s.agency)]];
 const STORE = "paraje-layers";
 
 export function loadSwitches() {
@@ -33,7 +41,7 @@ export function saveSwitches(on) {
 
 // Bright enough to read on every base map, satellite included.
 export const COLORS = {
-  road: "#ff3eff", roadEdge: "#555555", rough: "#cc6600", closed: "#aaaaaa",
+  road: "#ff3eff", rough: "#cc6600", closed: "#aaaaaa",
   water: "#4da6ff", waterLine: "#1a75ff",
 };
 
@@ -100,13 +108,11 @@ export function roadLines({ forests, basemap }) {
       { "line-color": COLORS.rough, "line-width": width(1, 2.5) }),
     mvum("mvum-rough-seasonal", "roads", ["all", ["!", isCar], seasonal], "rough",
       { "line-color": ["case", closed, COLORS.closed, COLORS.rough], "line-width": width(1.6, 3.5), "line-dasharray": DOTS }),
-    // Passenger-car Forest Service roads: road color with a dark edge, like the base map's.
-    mvum("mvum-car-edge", "roads", isCar, "roads",
-      { "line-color": ["case", closed, COLORS.closed, COLORS.roadEdge], "line-width": width(2.5, 5) }),
+    // Passenger-car Forest Service roads: plain road color, like the base map's roads.
     mvum("mvum-car", "roads", ["all", isCar, ["!", seasonal]], "roads",
-      { "line-color": COLORS.road, "line-width": width(1.2, 3) }),
+      { "line-color": COLORS.road, "line-width": width(1.4, 3) }),
     mvum("mvum-car-seasonal", "roads", ["all", isCar, seasonal], "roads",
-      { "line-color": ["case", closed, "#ffffff", COLORS.road], "line-width": width(1.4, 3), "line-dasharray": DOTS }),
+      { "line-color": ["case", closed, COLORS.closed, COLORS.road], "line-width": width(1.8, 3.5), "line-dasharray": DOTS }),
   );
   return layers;
 }

@@ -110,12 +110,16 @@ async function main() {
       assert.doesNotMatch(page.url(), /base=/);
     });
 
-    await check("hold Space to peek at satellite", async () => {
+    await check("hold Space: the satellite image alone, with land, roads and labels hidden", async () => {
       await page.keyboard.press("4");
       await page.keyboard.down(" ");
       assert.deepEqual(await shown(page), ["sat"]);
+      const onTop = await page.evaluate(() => window.__map.getStyle().layers
+        .filter((l) => l.layout?.visibility !== "none" && !["sat", "background"].includes(l.id)).map((l) => l.id));
+      assert.deepEqual(onTop, []);
       await page.keyboard.up(" ");
       assert.ok((await shown(page)).includes("hill-full"));
+      assert.equal(await page.evaluate(() => window.__map.getLayoutProperty("land-fill", "visibility")), "visible");
       assert.match(page.url(), /base=relief/);
     });
 
@@ -168,7 +172,7 @@ async function main() {
       await page.keyboard.press("h");
       assert.ok(await visible(page, "mvum-rough"));
       await page.locator(".base-ctrl button").first().click();
-      assert.equal(await page.locator(".switch-row").count(), 3);
+      assert.equal(await page.locator(".switch-row").count(), 6);
       await page.locator('[data-switch="roads"]').uncheck();
       assert.ok(!(await visible(page, "mvum-car")));
       await page.locator('[data-switch="roads"]').check();
@@ -194,6 +198,29 @@ async function main() {
         assert.ok(await visible(page, "water-creeks"));
       });
     }
+
+    await check("land switches: B hides BLM land, but a tap still says it's BLM", async () => {
+      await page.goto(`${BASE}#map=12/43.0/-117.5&base=topo`);
+      await page.reload();
+      await ready(page);
+      await page.locator("#map").click({ position: { x: 5, y: 5 } });
+      const blmDrawn = () => page.evaluate(() =>
+        window.__map.queryRenderedFeatures({ layers: ["land-fill"] }).filter((f) => f.properties.agency === "BLM").length);
+      assert.ok(await blmDrawn() > 0);
+      await page.keyboard.press("b");
+      await page.waitForTimeout(300);
+      assert.equal(await blmDrawn(), 0, "BLM still drawn");
+      const box = await page.locator("#map").boundingBox();
+      await page.mouse.click(box.x + box.width / 2, box.y + box.height / 2);
+      assert.match(await panelText(page), /Bureau of Land Management/);
+      await page.keyboard.press("b");
+      await page.waitForTimeout(300);
+      assert.ok(await blmDrawn() > 0);
+    });
+
+    await check("rules link to the official pages", async () => {
+      assert.ok(await page.locator('#sheet a[href*="blm.gov/programs/recreation/camping"]').count() > 0);
+    });
 
     await check("forests with no road map say so", async () => {
       await page.goto(`${BASE}#map=12/44.6/-118.6&pin=44.6,-118.6`);

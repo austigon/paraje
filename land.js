@@ -63,6 +63,8 @@ export const RULES = {
     title: "Dispersed camping on BLM land",
     items: [
       ['Generally allowed unless posted "Closed to Camping."'],
+      ["Official rules: ", ["BLM camping", "https://www.blm.gov/programs/recreation/camping"], " and ",
+        ["43 CFR 8365", "https://www.ecfr.gov/current/title-43/subtitle-B/chapter-II/subchapter-H/part-8360/subpart-8365"], "."],
       ["Stay up to 14 days in any 28-day period, then move at least 25 miles."],
       ["At developed recreation sites, camp only in designated sites."],
       ["Check current ", ["fire restrictions", "https://www.blm.gov/orwafire"], " before you go."],
@@ -74,6 +76,8 @@ export const RULES = {
     title: "Dispersed camping in a national forest",
     items: [
       ["Generally allowed outside developed campgrounds unless posted closed."],
+      ["Official rules: ", ["36 CFR 261", "https://www.ecfr.gov/current/title-36/chapter-II/part-261"],
+        " and each forest's page from the ", ["Pacific Northwest Region", "https://www.fs.usda.gov/r06/recreation"], "."],
       ["Stay limits are usually 14 days; the exact limit varies by forest."],
       ["Drive only on roads and trails shown on the forest's ",
         ["Motor Vehicle Use Map", "https://www.fs.usda.gov/visit/maps"], "."],
@@ -86,6 +90,8 @@ export const RULES = {
     title: "Dispersed camping in a state forest",
     items: [
       ["Allowed year-round and free, unless an area is posted or ordered closed."],
+      ["Official rules: ", ["ODF camping", "https://www.oregon.gov/odf/recreation/Pages/camp.aspx"], " and ",
+        ["OAR 629-025", "https://secure.sos.state.or.us/oard/displayDivisionRules.action?selectedDivision=2830"], "."],
       ["Stay up to 14 days in any 35-day period, and no more than 42 days in a year."],
       ["Don't camp within 25 feet of a lake, river or stream."],
       ["No campfires at dispersed sites during regulated fire season. Check ",
