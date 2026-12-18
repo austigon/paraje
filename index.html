@@ -37,10 +37,19 @@
   <p class="legend small desktop-only"></p>
 
   <!-- Under the map on narrow screens; a bottom sheet over the map on phones. -->
-  <section id="sheet" aria-live="polite">
+  <section id="sheet">
+    <!-- The pin's coordinates: updated on every tap, and editable: paste or
+         type a lat, long and press Enter to go there. -->
+    <form id="goto" autocomplete="off">
+      <input id="coords" class="coords" type="text" inputmode="decimal" spellcheck="false"
+        placeholder="lat, long" aria-label="Latitude, longitude" aria-describedby="place">
+      <p id="place" class="small" aria-live="polite"></p>
+    </form>
     <div id="panel"></div>
-    <!-- Boxed on top and sides; About's top border closes it at the bottom. -->
-    <div class="infobox">
+    <!-- Everything about the pin. Boxed on top and sides; About's top border
+         closes it at the bottom. On phones, #head stays when the sheet is folded. -->
+    <div class="infobox" aria-live="polite">
+      <div id="head"></div>
       <div id="details" class="details"></div>
       <p class="disclaimer small gray">Shows who manages land, not whether it's open. Check closures and fire restrictions.
         <span id="data-date"></span></p>

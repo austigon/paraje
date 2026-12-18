@@ -218,8 +218,26 @@ async function main() {
       assert.ok(await blmDrawn() > 0);
     });
 
+    await check("coordinate field: Enter goes there; bad or out-of-state input says so and stays put", async () => {
+      const center = () => page.evaluate(() => window.__map.getCenter().toArray().map((n) => n.toFixed(3)).join());
+      await page.fill("#coords", "45.6, -123.45");
+      await page.press("#coords", "Enter");
+      await page.waitForFunction(() => /Forestry/.test(document.querySelector("#head").innerText), null, { timeout: 30000 });
+      assert.equal(await center(), "-123.450,45.600");
+      assert.equal(await page.inputValue("#coords"), "45.60000, -123.45000");
+      assert.match(await page.locator("#place").innerText(), /\w/, "no place name under the field");
+      for (const [text, message] of [["not a place", /Not a lat, long/], ["40.7, -74.0", /outside Oregon/]]) {
+        await page.fill("#coords", text);
+        await page.press("#coords", "Enter");
+        assert.match(await page.locator("#place").innerText(), message);
+        assert.equal(await center(), "-123.450,45.600", "map moved on bad input");
+      }
+      // The land title now lives in the box, above land origin.
+      assert.equal(await page.locator(".infobox h2").count() > 0, true);
+    });
+
     await check("rules link to the official pages", async () => {
-      assert.ok(await page.locator('#sheet a[href*="blm.gov/programs/recreation/camping"]').count() > 0);
+      assert.equal(await page.locator('#details li:has-text("Official rules") a').count(), 2);
     });
 
     await check("forests with no road map say so", async () => {

@@ -298,20 +298,27 @@ function roadLegend() {
 document.querySelector(".legend").append(...legend(), el("br"), ...roadLegend());
 
 const panel = document.getElementById("panel");
+const headBox = document.getElementById("head");
 const detailsBox = document.getElementById("details");
+const coordsField = document.getElementById("coords");
+const placeLine = document.getElementById("place");
+
+/** "lat, long" as shown in the field and copied. */
+const formatCoords = ({ lat, lng }) => `${lat.toFixed(5)}, ${lng.toFixed(5)}`;
 
 function render(spot) {
-  const summary = [], details = [];
+  const head = [], details = [], extra = [];
+  let place = "";
 
   if (spot.kind === "idle") {
-    summary.push(el("p", {}, phone.matches
+    head.push(el("p", {}, phone.matches
       ? "Tap the map to look up a spot, or ⌖ to check where you are."
-      : "Click the map to look up a spot."));
-    if (phone.matches) summary.push(el("p", { class: "small" }, ...legend()));
+      : "Click the map, or enter a lat, long above, to look up a spot."));
+    if (phone.matches) head.push(el("p", { class: "small" }, ...legend()));
   } else if (spot.kind === "error") {
-    summary.push(el("p", { class: "warn" }, spot.message));
+    head.push(el("p", { class: "warn" }, spot.message));
   } else if (spot.offscreen) {
-    summary.push(el("h2", {}, "Your location is off screen"),
+    head.push(el("h2", {}, "Your location is off screen"),
       el("p", {}, action("↩ back to my location", backToMe)));
   } else {
     const { lngLat, props } = spot;
@@ -320,7 +327,13 @@ function render(spot) {
     const title = props
       ? (gps ? `You're on ${short.toLowerCase().replace("blm", "BLM")}` : agencyName(props.agency))
       : (gps ? "You're not on public camping land" : "Not BLM, national forest or state forest land");
-    const coords = `${lngLat.lat.toFixed(5)}, ${lngLat.lng.toFixed(5)}`;
+    const coords = formatCoords(lngLat);
+    // Don't overwrite what someone is typing (GPS updates keep coming).
+    if (document.activeElement !== coordsField) coordsField.value = coords;
+    place = [gps ? `±${Math.round(spot.accuracy)} m` : null, props ? placeName(props.agency, props.place) : null]
+      .filter(Boolean).join(" · ");
+    if (!gps && lastGps) extra.push(el("p", { class: "small" }, action("↩ back to my location", backToMe)));
+
     const toggle = action(sheet.classList.contains("open") ? "less ▴" : "more ▾", () => {
       sheet.classList.toggle("open");
       toggle.textContent = sheet.classList.contains("open") ? "less ▴" : "more ▾";
@@ -330,25 +343,18 @@ function render(spot) {
     // A tapped road comes first: can I drive here, then can I camp here.
     if (spot.road) {
       const road = describeRoad(spot.road);
-      summary.push(el("div", { class: "road" },
+      head.push(el("div", { class: "road" },
         el("h2", {}, road.title),
         ...road.lines.map((line) => el("p", { class: line.includes("closed today") ? "warn" : "" }, line)),
         el("p", { class: "small gray" }, road.note)));
     }
-    summary.push(
-      el("div", { class: "summary" }, el("h2", {}, title), toggle),
-      el("p", { class: "small" },
-        el("span", { class: "coords" }, coords),
-        gps ? ` ±${Math.round(spot.accuracy)} m` : null,
-        props ? ` · ${placeName(props.agency, props.place)}` : null),
-    );
+    head.push(el("div", { class: "summary" }, el("h2", {}, title), toggle));
     if (spot.boundary) {
-      summary.push(el("p", { class: "warn small" },
+      head.push(el("p", { class: "warn" },
         "You're close to a land boundary. GPS can't be sure which side you're on, so check for signs."));
     }
-    if (!gps && lastGps) summary.push(el("p", { class: "small" }, action("↩ back to my location", backToMe)));
     if (map.getZoom() < PRECISE_ZOOM) {
-      summary.push(el("p", { class: "small gray" },
+      details.push(el("p", { class: "small gray" },
         "Zoomed out, small parcels are simplified. Zoom in for an exact answer."));
     }
 
@@ -385,10 +391,48 @@ function render(spot) {
     }
   }
 
-  panel.replaceChildren(...summary);
+  placeLine.className = "small";
+  placeLine.textContent = place;
+  panel.replaceChildren(...extra);
+  headBox.replaceChildren(...head);
   detailsBox.replaceChildren(...details.filter((d) => d != null && d !== false));
   layout();
 }
+
+// ---- Typing or pasting coordinates -------------------------------------------
+
+/**
+ * Read "44.05, -121.31" (also with spaces only, degree signs or N/S/E/W) as a
+ * point in Oregon. Returns {lngLat} or {error}. Long, lat order is accepted
+ * too: in Oregon the two can't be confused.
+ */
+function parseCoords(text) {
+  const parts = text.trim().replace(/°/g, "").match(/^(-?\d+(?:\.\d+)?)\s*([NSEW])?\s*[,;\s]\s*(-?\d+(?:\.\d+)?)\s*([NSEW])?$/i);
+  if (!parts) return { error: "Not a lat, long. Try 44.05, -121.31" };
+  const value = (n, dir) => (dir && /[SW]/i.test(dir) ? -Math.abs(Number(n)) : Number(n));
+  const lat = value(parts[1], parts[2]), lng = value(parts[3], parts[4]);
+  if (Math.min(Math.abs(lat), Math.abs(lng)) > 90 || Math.max(Math.abs(lat), Math.abs(lng)) > 180) return { error: "Not a lat, long. Try 44.05, -121.31" };
+  const [[west, south], [east, north]] = OREGON;
+  const inOregon = (la, ln) => la >= south && la <= north && ln >= west && ln <= east;
+  if (inOregon(lat, lng)) return { lngLat: { lat, lng } };
+  if (inOregon(lng, lat)) return { lngLat: { lat: lng, lng: lat } };
+  return { error: "That's outside Oregon, which is all this map covers." };
+}
+
+function goToTyped() {
+  const { lngLat, error } = parseCoords(coordsField.value);
+  if (error) {
+    placeLine.className = "small warn";
+    placeLine.textContent = error;
+    return;
+  }
+  coordsField.blur();
+  map.jumpTo({ center: lngLat, zoom: Math.max(map.getZoom(), PRECISE_ZOOM + 2) });
+  whenIdle(() => showTapped(lngLat));
+}
+document.getElementById("goto").addEventListener("submit", (e) => { e.preventDefault(); goToTyped(); });
+coordsField.addEventListener("paste", () => setTimeout(goToTyped)); // after the pasted text lands
+coordsField.addEventListener("focus", () => coordsField.select());
 
 render({ kind: "idle" });
 

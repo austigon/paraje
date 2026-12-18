@@ -66,12 +66,23 @@ nav a, nav button { margin-right: 12px; }
 
 #sheet { margin: 12px 0 24px; max-width: 640px; }
 #sheet h2 { font-size: 16px; margin: 0 0 4px; }
-#sheet h3 { font-size: 14px; margin: 16px 0 4px; }
+#sheet h3 { font-size: 13px; margin: 16px 0 4px; }
 #sheet ul { margin: 4px 0; padding-left: 20px; }
 #sheet p { margin: 4px 0; }
 .summary { display: flex; justify-content: space-between; align-items: baseline; gap: 8px; }
 .toggle { display: none; }
+/* Small Arial, like the other controls (button.link would inherit the body font). */
+#sheet .toggle { font: 13px Arial, Helvetica, sans-serif; }
 .coords { font-family: "Courier New", monospace; }
+/* 16px: smaller text makes iPhones zoom in when the field is tapped. */
+#coords {
+  font-size: 16px; width: 100%; max-width: 26ch; box-sizing: border-box;
+  border: 1px solid var(--line); border-radius: 0; padding: 2px 4px;
+  color: var(--text); background: var(--bg);
+}
+#goto { margin: 0 0 8px; }
+#goto p { margin: 2px 0 0; min-height: 1.2em; }
+#panel:empty { display: none; }
 .caveat { font-style: italic; }
 .warn { color: var(--warn); }
 .disclaimer { margin: 12px 0 0; }
@@ -80,7 +91,8 @@ nav a, nav button { margin-right: 12px; }
 .infobox { border: 1px solid var(--line); border-bottom: 0; padding: 8px; margin-top: 8px; }
 .infobox .disclaimer { margin: 0; }
 .details:not(:empty) { margin-bottom: 12px; }
-.details > :first-child { margin-top: 0; }
+#head > :first-child, .details > :first-child { margin-top: 0; }
+#head .road { margin-bottom: 12px; }
 #sheet { margin-bottom: 0; }
 
 #about { max-width: 640px; border-top: 1px solid var(--line); padding-top: 8px; }
@@ -116,7 +128,7 @@ body { display: flex; flex-direction: column; max-width: 1200px; }
 .base-row:disabled { color: var(--muted); cursor: default; }
 .base-row span { flex: 1; }
 .base-thumb { width: 64px; height: 44px; border: 1px solid var(--line); flex: none; background: var(--thumb); }
-kbd { font-family: "Courier New", monospace; font-size: 12px; color: var(--muted); }
+kbd { font-family: "Courier New", monospace; font-size: 13px; color: var(--muted); }
 .base-ctrl button { color: var(--text); }
 .base-ctrl button[aria-pressed="true"] { background: var(--text); color: var(--bg); }
 .base-ctrl button svg { display: block; margin: auto; }
@@ -188,7 +200,7 @@ body.peeking .tapped-pin { display: none; }
   #sheet.open { max-height: 70vh; }
   #sheet:not(.open) .details { display: none; }
   .toggle { display: inline; white-space: nowrap; }
-  .disclaimer { margin-top: 6px; font-size: 12px; }
+  .disclaimer { margin-top: 6px; }
   .infobox { border: 0; padding: 0; margin: 0; }
   .infobox .disclaimer { margin-top: 6px; }
 

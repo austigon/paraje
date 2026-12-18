@@ -112,3 +112,9 @@ Added 2026-12-17.
 
 ## Later
 Larger test suite, BLM roads and legal access, place search, saved spots, DSL rangelands, custom domain.
+
+## Left column: type scale and the pin panel
+Added 2026-12-17.
+- **Three sizes.** 32px for the title, 16px for body text, headings and the coordinate field (anything smaller makes iPhones zoom in when it's tapped), and 13px for everything secondary: tagline, legend, place name, links row, rules subheading, notes, caveats, the disclaimer, key hints. Arial marks UI (headings, links rows, controls), Times marks reading text, Courier the coordinates.
+- **Coordinates** sit above the box in an editable field, updated on every tap and GPS fix (not while you're typing in it). Enter or paste jumps there (zoom 12 or closer) and drops a pin. Both lat, long and long, lat work, as do degree signs and N/S/E/W. The line below holds the place name (e.g. the national forest), or an error that leaves the map where it was: "Not a lat, long. Try 44.05, -121.31" or "That's outside Oregon, which is all this map covers."
+- **Everything else about the pin is in the box:** a tapped road, then the land manager title, land origin, links and rules. On phones the title stays visible when the sheet is folded.
