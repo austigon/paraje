@@ -82,13 +82,61 @@ async function main() {
       await waitFor(page, /Bureau of Land Management/);
     });
 
+    // ---- Base maps ----
+    const shown = (pg) => pg.evaluate(() => {
+      const vis = (id) => window.__map.getLayoutProperty(id, "visibility") !== "none";
+      return ["hill-full", "sat", "hill-soft"].filter(vis).concat(
+        window.__map.getStyle().layers.filter((l) => l.id.endsWith(":earth") && vis(l.id)).map((l) => l.id));
+    });
+    const haveBasemap = require("fs").existsSync(path.join(ROOT, "basemap.pmtiles"));
+
+    await check("keys switch base maps and the URL remembers", async () => {
+      await page.goto(`${BASE}#map=10/44.0/-121.3`);
+      await ready(page);
+      await page.locator("#map").click({ position: { x: 5, y: 5 } }); // focus the page
+      await page.keyboard.press("5");
+      assert.deepEqual(await shown(page), ["sat"]);
+      assert.match(page.url(), /base=sat/);
+      await page.keyboard.press("2");
+      assert.ok((await shown(page)).includes("hill-full"));
+      if (haveBasemap) {
+        await page.keyboard.press("4");
+        assert.deepEqual(await shown(page), ["dark:earth"]);
+        await page.keyboard.press("1");
+        assert.deepEqual(await shown(page), ["hill-soft", "light:earth"]);
+        assert.doesNotMatch(page.url(), /base=/);
+      }
+    });
+
+    await check("hold Space to peek at satellite", async () => {
+      await page.keyboard.press("2");
+      await page.keyboard.down(" ");
+      assert.deepEqual(await shown(page), ["sat"]);
+      await page.keyboard.up(" ");
+      assert.ok((await shown(page)).includes("hill-full"));
+      assert.match(page.url(), /base=relief/);
+    });
+
+    await check("layers panel lists 5 base maps with thumbnails", async () => {
+      await page.locator(".base-ctrl button").first().click();
+      await page.locator(".base-panel").waitFor();
+      assert.equal(await page.locator(".base-row").count(), 5);
+      assert.equal(await page.locator(".base-row:disabled").count(), haveBasemap ? 0 : 3);
+      await page.waitForTimeout(1500);
+      await shot(page, "base-panel");
+      await page.locator('.base-row[data-base="sat"]').click();
+      assert.deepEqual(await shown(page), ["sat"]);
+      await page.keyboard.press("Escape");
+      assert.equal(await page.locator(".base-panel").count(), 0);
+    });
+
     await check("land data date shown", async () => {
       assert.match(await page.locator("#data-date").innerText(), /Land data from/);
     });
 
     await check("range requests (206) and no console errors", async () => {
       assert.deepEqual([...statuses], [206]);
-      assert.deepEqual(errors, []);
+      assert.deepEqual(errors, [], errors.join(" | "));
     });
 
     // ---- Phone, with GPS ----

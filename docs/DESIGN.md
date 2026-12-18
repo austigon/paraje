@@ -19,8 +19,26 @@ Agreed with Austin in a design interview on 2026-12-17. This is the source of tr
 - ODF rules (OAR 629-025): 14 days in any 35, 42 days a year, no camping within 25 ft of water, no campfires at dispersed sites during regulated fire season, no fee. Hedged line: Clatsop and Tillamook may limit dispersed camping to designated areas. **TODO: confirm this from the district pages.**
 - Not included yet: DSL rangelands (rules and access unconfirmed), Elliott State Research Forest.
 
+## Base maps
+Decided 2026-12-17 after comparing USGS topo, USGS relief, Esri canvases, OpenFreeMap and Protomaps. The USGS topo plus parcel grid lines was too busy.
+
+| Key | Base map | Source |
+|---|---|---|
+| 1 | Topographic (default) | Protomaps light + soft hillshade |
+| 2 | Shaded relief | hillshade, with Protomaps light roads and labels |
+| 3 | Light gray | Protomaps grayscale |
+| 4 | Dark gray | Protomaps dark |
+| 5 | Satellite | USGS imagery |
+
+- **Protomaps, not Esri.** The National Map viewer's Topographic, Light Gray and Dark Gray are Esri base maps. They need an ArcGIS key and Esri's terms restrict offline caching. Protomaps is OpenStreetMap data that we cut to Oregon (`basemap.pmtiles`) and host ourselves, so it needs no key and can be saved offline. One file gives three of the looks.
+- Hillshade is drawn by MapLibre from open elevation tiles (AWS Terrarium, mostly USGS 3DEP). USGS's own shaded-relief tiles are missing zooms 9–11 over Oregon.
+- Land colors sit above the base fills and below roads, water and labels. Landcover, parks and POIs are hidden because they compete with the land colors.
+- Outlines are drawn only where the agency changes (BLM's dissolved layer, plus ODF parcels), not around each parcel.
+- Switching: a layers button on the map with live thumbnails of the current spot; keys 1–5; hold the eye button or Space to peek at satellite (or at topographic, when on satellite). The URL keeps `&base=`. Share links carry it.
+- **Open question:** the size of `basemap.pmtiles` at z15. If it's over GitHub Pages' limits, lower `BASEMAP_MAXZOOM` or host it on Cloudflare R2.
+
 ## Phone experience
-- Narrow screens: full-screen map, a thin top line `Rumbo · topo · satellite · about`, and a plain square bottom sheet. The legend goes in the sheet's collapsed state. Desktop keeps the page layout: header, map box, panel below.
+- Narrow screens: full-screen map, a thin top line `Rumbo · about`, and a plain square bottom sheet. The legend goes in the sheet's collapsed state. Desktop keeps the page layout: header, map box, panel below.
 - GPS answers on its own: when located, the sheet shows the land under you, updates as you move, and warns when GPS accuracy is too poor near a boundary.
 - Tapping the map switches the sheet to the spot you tapped and stops following GPS. "↩ back to my location" resumes it.
 - Share links: the URL carries a pin (`&pin=lat,lon`).
@@ -28,7 +46,7 @@ Agreed with Austin in a design interview on 2026-12-17. This is the source of tr
 
 ## Offline (milestone 2)
 - A service worker caches the app shell automatically.
-- A **save for offline** button stores `oregon.pmtiles` plus USGS topo tiles for Oregon up to z10 (~15 MB, fetched slowly). The service worker serves range requests from the cached file.
+- A **save for offline** button stores `oregon.pmtiles` and `basemap.pmtiles` (this replaced the plan to save USGS topo tiles up to z10). The service worker serves range requests from the cached file.
 - Base map tiles you've viewed are cached, up to about 200 MB with cleanup of old tiles.
 - New land data downloads quietly and swaps in on the next launch, and the old copy stays until the new one is complete. Show "Offline land data from {date}".
 - iPhone: a one-time "Add to Home Screen" tip, plus `navigator.storage.persist()`.

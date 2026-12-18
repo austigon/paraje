@@ -1,0 +1,353 @@
+// Base maps: five looks in one style, switched by turning layer groups on and
+// off, so switching is instant and the map never moves or reloads.
+//
+//   1 Topographic   Protomaps light + soft hillshade
+//   2 Shaded relief hillshade, with roads and labels on top
+//   3 Light gray    Protomaps grayscale
+//   4 Dark gray     Protomaps dark
+//   5 Satellite     USGS imagery
+//
+// The Protomaps looks come from basemap.pmtiles (Oregon, OpenStreetMap data,
+// built by data/build.sh). Hillshade is drawn by MapLibre from open elevation
+// tiles; USGS's own shaded-relief tiles are missing zooms 9-11 over Oregon.
+// Land colors sit above the base fills and below roads, water and labels, so
+// those stay readable.
+//
+// Switching: a layers button on the map (with live thumbnails of the current
+// spot), keys 1-5, and hold-to-peek at satellite (button, or hold Space).
+
+import * as maplibregl from "./vendor/maplibre-gl.mjs";
+import { AGENCIES } from "./land.js";
+import { getHashParam, setHashParam } from "./hash.js";
+
+export const BASES = [
+  { id: "topo", name: "Topographic", groups: ["light-base", "hill-soft", "light-top"], vector: true },
+  { id: "relief", name: "Shaded relief", groups: ["hill-full", "light-top"], vector: false },
+  { id: "gray", name: "Light gray", groups: ["gray-base", "gray-top"], vector: true },
+  { id: "dark", name: "Dark gray", groups: ["dark-base", "dark-top"], vector: true },
+  { id: "sat", name: "Satellite", groups: ["sat"], vector: false },
+];
+const FLAVORS = { light: "light", gray: "grayscale", dark: "dark" };
+// Base map layers that would compete with the land colors or add clutter.
+const HIDDEN = new Set(["landcover", "landuse_park", "landuse_urban_green", "pois", "address_label"]);
+// Protomaps layers below this one are base fills; the land colors go above them.
+const FIRST_TOP_LAYER = "roads_runway";
+
+const ASSETS = "https://protomaps.github.io/basemaps-assets";
+const usgs = (service) => ({
+  type: "raster",
+  tiles: [`https://basemap.nationalmap.gov/arcgis/rest/services/${service}/MapServer/tile/{z}/{y}/{x}`],
+  tileSize: 256,
+  maxzoom: 16,
+  attribution: '<a href="https://www.usgs.gov/programs/national-geospatial-program/national-map">USGS The National Map</a>',
+});
+// Open elevation tiles (AWS Open Data, mostly USGS 3DEP in the US).
+const ELEVATION = {
+  type: "raster-dem",
+  tiles: ["https://s3.amazonaws.com/elevation-tiles-prod/terrarium/{z}/{x}/{y}.png"],
+  encoding: "terrarium",
+  tileSize: 256,
+  maxzoom: 15,
+  attribution: '<a href="https://github.com/tilezen/joerd/blob/master/docs/attribution.md">Elevation: Mapzen, USGS</a>',
+};
+
+/** ["match", ["get", "agency"], "BLM", c1, "USFS", c2, ..., fallback] */
+const byAgency = (key) => [
+  "match", ["get", "agency"],
+  ...Object.entries(AGENCIES).flatMap(([code, a]) => [code, a[key]]),
+  "#888888",
+];
+
+/** Point a layer's icon at one sprite sheet among several ("dark:US:I-2char"). */
+function prefixIcons(layer, sprite) {
+  const icon = layer.layout?.["icon-image"];
+  if (icon == null) return;
+  layer.layout["icon-image"] = typeof icon === "string"
+    ? `${sprite}:${icon}`
+    : ["concat", `${sprite}:`, icon];
+}
+
+function landLayers() {
+  return [
+    {
+      id: "land-fill",
+      type: "fill",
+      source: "land",
+      "source-layer": "land",
+      paint: {
+        "fill-antialias": false, // otherwise seams show between adjacent parcels
+        "fill-color": byAgency("color"),
+        "fill-opacity": ["interpolate", ["linear"], ["zoom"], 5, 0.55, 12, 0.4],
+      },
+    },
+    {
+      // Outlines only where the agency changes, from the merged "edges" layer.
+      id: "land-edge",
+      type: "line",
+      source: "land",
+      "source-layer": "edges",
+      minzoom: 8,
+      paint: {
+        "line-color": byAgency("line"),
+        "line-width": ["interpolate", ["linear"], ["zoom"], 8, 0.6, 14, 1.5],
+      },
+    },
+  ];
+}
+
+/** The full style, with `baseId` visible. `basemapUrl` null means no Protomaps file. */
+export function buildStyle({ landUrl, basemapUrl, baseId }) {
+  const groups = new Set(BASES.find((b) => b.id === baseId).groups);
+  const tag = (layer, group) => ({
+    ...layer,
+    metadata: { ...layer.metadata, group },
+    layout: { ...layer.layout, visibility: groups.has(group) ? "visible" : "none" },
+  });
+
+  const bottom = [
+    tag({
+      id: "hill-full", type: "hillshade", source: "elevation",
+      paint: {
+        "hillshade-exaggeration": 0.6,
+        "hillshade-shadow-color": "#5c5c5c",
+        "hillshade-highlight-color": "#ffffff",
+        "hillshade-accent-color": "#7a7a7a",
+      },
+    }, "hill-full"),
+    tag({ id: "sat", type: "raster", source: "sat" }, "sat"),
+  ];
+  const middle = [];
+  const top = [];
+  if (basemapUrl) {
+    for (const [group, flavor] of Object.entries(FLAVORS)) {
+      const layers = basemaps.layers("protomaps", basemaps.namedFlavor(flavor), { lang: "en" });
+      const split = layers.findIndex((l) => l.id === FIRST_TOP_LAYER);
+      layers.forEach((l, i) => {
+        if (HIDDEN.has(l.id)) return;
+        const layer = structuredClone(l);
+        layer.id = `${group}:${l.id}`;
+        prefixIcons(layer, flavor);
+        (i < split ? middle : top).push(tag(layer, `${group}-${i < split ? "base" : "top"}`));
+      });
+    }
+  }
+  middle.push(tag({
+    id: "hill-soft", type: "hillshade", source: "elevation",
+    paint: {
+      "hillshade-exaggeration": 0.35,
+      "hillshade-shadow-color": "rgba(0, 0, 0, 0.35)",
+      "hillshade-highlight-color": "rgba(255, 255, 255, 0.25)",
+      "hillshade-accent-color": "rgba(0, 0, 0, 0.15)",
+    },
+  }, "hill-soft"));
+
+  const sources = {
+    elevation: ELEVATION,
+    sat: usgs("USGSImageryOnly"),
+    land: { type: "vector", url: "pmtiles://" + landUrl },
+  };
+  if (basemapUrl) {
+    sources.protomaps = {
+      type: "vector",
+      url: "pmtiles://" + basemapUrl,
+      attribution: '<a href="https://protomaps.com">Protomaps</a> © <a href="https://openstreetmap.org/copyright">OpenStreetMap</a>',
+    };
+  }
+
+  return {
+    version: 8,
+    glyphs: `${ASSETS}/fonts/{fontstack}/{range}.pbf`,
+    sprite: Object.values(FLAVORS).map((f) => ({ id: f, url: `${ASSETS}/sprites/v4/${f}` })),
+    sources,
+    layers: [
+      { id: "background", type: "background", paint: { "background-color": "#ffffff" } },
+      ...bottom, ...middle, ...landLayers(), ...top,
+    ],
+  };
+}
+
+/** Show one base map: flip layer groups, and adjust the land colors to suit it. */
+export function applyBase(map, baseId) {
+  const groups = new Set(BASES.find((b) => b.id === baseId).groups);
+  for (const layer of map.getStyle().layers) {
+    const group = layer.metadata?.group;
+    if (group) map.setLayoutProperty(layer.id, "visibility", groups.has(group) ? "visible" : "none");
+  }
+  const onDark = baseId === "dark" || baseId === "sat";
+  map.setPaintProperty("land-edge", "line-color", onDark ? byAgency("color") : byAgency("line"));
+  map.setPaintProperty("land-fill", "fill-opacity", baseId === "sat"
+    ? ["interpolate", ["linear"], ["zoom"], 5, 0.5, 12, 0.3]
+    : ["interpolate", ["linear"], ["zoom"], 5, 0.55, 12, 0.4]);
+}
+
+/**
+ * Wire up base map switching on `map`: the layers control, keys 1-5 and
+ * hold-to-peek. `available` lists the base ids that can be shown.
+ */
+export function setupBaseSwitching(map, { styleOptions, available, initial }) {
+  let current = initial;
+  let peeking = null; // base shown while peeking, or null
+
+  function show(id, { remember = true } = {}) {
+    if (!available.includes(id)) return;
+    applyBase(map, id);
+    if (remember) {
+      current = id;
+      setHashParam("base", id === BASES[0].id ? null : id);
+    }
+    control.update(remember ? id : current, peeking);
+  }
+
+  // ---- Peek: hold to see satellite (or topographic, if already on satellite)
+  function peekStart() {
+    if (peeking) return;
+    peeking = current === "sat" ? available[0] : "sat";
+    show(peeking, { remember: false });
+  }
+  function peekEnd() {
+    if (!peeking) return;
+    peeking = null;
+    show(current);
+  }
+
+  // ---- The control: a layers button and a peek button --------------------
+  const control = new BaseControl({ map, styleOptions, available, onPick: (id) => show(id), peekStart, peekEnd });
+  map.addControl(control, "top-right");
+
+  // ---- Keyboard: 1-5 switch, hold Space to peek -----------------------------
+  const typing = (e) => e.ctrlKey || e.metaKey || e.altKey || /^(INPUT|TEXTAREA|SELECT)$/.test(e.target.tagName);
+  document.addEventListener("keydown", (e) => {
+    if (typing(e)) return;
+    const n = Number(e.key);
+    if (n >= 1 && n <= BASES.length) show(BASES[n - 1].id);
+    else if (e.key === " " && !e.repeat) { e.preventDefault(); peekStart(); }
+    else if (e.key === "Escape") control.close();
+  });
+  document.addEventListener("keyup", (e) => { if (e.key === " ") peekEnd(); });
+  window.addEventListener("blur", peekEnd);
+
+  show(current);
+  return { show, get current() { return current; } };
+}
+
+/** Pick the starting base: the URL's, else the first available. */
+export function initialBase(available) {
+  const fromUrl = getHashParam("base");
+  return available.includes(fromUrl) ? fromUrl : available[0];
+}
+
+// ---- Layers control ---------------------------------------------------------
+
+const ICON_LAYERS = '<svg viewBox="0 0 20 20" width="20" height="20" aria-hidden="true"><path d="M10 3 2 7l8 4 8-4-8-4Zm-6.2 7.1L2 11l8 4 8-4-1.8-.9L10 13.2 3.8 10.1Zm0 4L2 15l8 4 8-4-1.8-.9L10 17.2 3.8 14.1Z" fill="currentColor"/></svg>';
+const ICON_PEEK = '<svg viewBox="0 0 20 20" width="20" height="20" aria-hidden="true"><path d="M10 5C5.5 5 2.3 8.1 1 10c1.3 1.9 4.5 5 9 5s7.7-3.1 9-5c-1.3-1.9-4.5-5-9-5Zm0 8a3 3 0 1 1 0-6 3 3 0 0 1 0 6Z" fill="currentColor"/></svg>';
+
+class BaseControl {
+  constructor({ map, styleOptions, available, onPick, peekStart, peekEnd }) {
+    Object.assign(this, { map, styleOptions, available, onPick, peekStart, peekEnd });
+    this.minis = [];
+  }
+
+  onAdd() {
+    const group = document.createElement("div");
+    group.className = "maplibregl-ctrl maplibregl-ctrl-group base-ctrl";
+
+    this.button = document.createElement("button");
+    this.button.type = "button";
+    this.button.title = "Base maps (keys 1–5)";
+    this.button.setAttribute("aria-label", "Base maps");
+    this.button.setAttribute("aria-expanded", "false");
+    this.button.innerHTML = ICON_LAYERS;
+    this.button.addEventListener("click", () => (this.panel ? this.close() : this.open()));
+
+    const peek = document.createElement("button");
+    peek.type = "button";
+    peek.title = "Hold to peek at satellite (or hold Space)";
+    peek.setAttribute("aria-label", "Hold to peek at satellite");
+    peek.innerHTML = ICON_PEEK;
+    peek.addEventListener("pointerdown", (e) => { e.preventDefault(); peek.setPointerCapture(e.pointerId); this.peekStart(); });
+    for (const ev of ["pointerup", "pointercancel", "lostpointercapture"]) peek.addEventListener(ev, () => this.peekEnd());
+    peek.addEventListener("contextmenu", (e) => e.preventDefault()); // long-press on phones
+    this.peekButton = peek;
+
+    group.append(this.button, peek);
+    this.container = group;
+    return group;
+  }
+
+  onRemove() {
+    this.close();
+    this.container.remove();
+  }
+
+  update(shownId, peeking) {
+    this.shown = shownId;
+    this.peekButton?.setAttribute("aria-pressed", peeking ? "true" : "false");
+    this.panel?.querySelectorAll("[data-base]").forEach((row) =>
+      row.setAttribute("aria-pressed", row.dataset.base === shownId ? "true" : "false"));
+  }
+
+  open() {
+    const panel = document.createElement("div");
+    panel.className = "base-panel";
+    panel.setAttribute("role", "dialog");
+    panel.setAttribute("aria-label", "Base maps");
+
+    BASES.forEach((base, i) => {
+      const row = document.createElement("button");
+      row.type = "button";
+      row.className = "base-row";
+      row.dataset.base = base.id;
+      const ok = this.available.includes(base.id);
+      row.disabled = !ok;
+      const thumb = document.createElement("div");
+      thumb.className = "base-thumb";
+      const label = document.createElement("span");
+      label.textContent = base.name + (ok ? "" : " (not built)");
+      const key = document.createElement("kbd");
+      key.textContent = String(i + 1);
+      row.append(thumb, label, key);
+      row.addEventListener("click", () => this.onPick(base.id));
+      panel.append(row);
+      if (ok) this.minis.push(this.miniMap(thumb, base.id));
+    });
+
+    this.map.getContainer().append(panel);
+    this.panel = panel;
+    this.button.setAttribute("aria-expanded", "true");
+    this.update(this.shown, false);
+
+    // Keep thumbnails on the same spot as the main map.
+    this.sync = () => {
+      const view = { center: this.map.getCenter(), zoom: Math.max(this.map.getZoom() - 1, 0) };
+      for (const m of this.minis) m.jumpTo(view);
+    };
+    this.map.on("move", this.sync);
+    this.outside = (e) => { if (!panel.contains(e.target) && !this.container.contains(e.target)) this.close(); };
+    document.addEventListener("pointerdown", this.outside);
+  }
+
+  close() {
+    if (!this.panel) return;
+    this.map.off("move", this.sync);
+    document.removeEventListener("pointerdown", this.outside);
+    for (const m of this.minis) m.remove();
+    this.minis = [];
+    this.panel.remove();
+    this.panel = null;
+    this.button.setAttribute("aria-expanded", "false");
+  }
+
+  miniMap(container, baseId) {
+    const mini = new maplibregl.Map({
+      container,
+      style: buildStyle({ ...this.styleOptions, baseId }),
+      center: this.map.getCenter(),
+      zoom: Math.max(this.map.getZoom() - 1, 0),
+      interactive: false,
+      attributionControl: false,
+      fadeDuration: 0,
+    });
+    mini.once("load", () => applyBase(mini, baseId));
+    return mini;
+  }
+}

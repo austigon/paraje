@@ -17,25 +17,27 @@ Browser: index.html + MapLibre GL + pmtiles ── HTTP range requests ───
 - **Map.** [MapLibre GL JS](https://maplibre.org) draws the tiles on the GPU. The pmtiles library reads only the bytes for the tiles on screen, using HTTP range requests against a plain static file, so a tile server or database isn't needed.
 - **Lookups.** A tap reads the feature under it from the tiles already loaded, so the answer is instant and works without calling BLM. With GPS on, the panel follows your position and warns when you're too close to a boundary for GPS to be sure. Below zoom 10, small parcels are simplified away and the panel says so.
 - **Share links.** The URL holds the map view and a pin (`#map=13/43.0/-117.5&pin=43.0,-117.5`).
-- **Base maps.** USGS Topo and USGS Imagery tiles. They're public domain and don't need an API key.
+- **Base maps.** Five, switched from the layers button on the map, keys 1–5, or by holding the eye button or Space to peek at satellite: Topographic, Light gray and Dark gray from [Protomaps](https://protomaps.com) (OpenStreetMap data, cut to Oregon as `basemap.pmtiles` by `data/build.sh`), Shaded relief drawn by MapLibre from open elevation tiles, and Satellite from the USGS National Map. All five live in one style and switch by toggling layer groups, so switching is instant. Land colors are drawn under roads, water and labels so those stay readable, and outlines are drawn only where the land manager changes.
 - **Hosting.** GitHub Pages. `.github/workflows/deploy.yml` rebuilds the tiles from BLM's live data on every push and on the 1st of each month, then deploys. The tile file is never committed.
 
-There's no framework and no build step. The page is `index.html`, `style.css`, `map.js` and `land.js`, plus pinned copies of MapLibre GL 6.22.0 and pmtiles 4.5.0 in `vendor/`. MapLibre has to be served from the same site because it starts a web worker.
+There's no framework and no build step. The page is `index.html`, `style.css`, `map.js`, `basemaps.js`, `hash.js` and `land.js`, plus pinned copies of MapLibre GL 6.22.0, pmtiles 4.5.0 and @protomaps/basemaps 5.7.2 in `vendor/`. MapLibre has to be served from the same site because it starts a web worker.
 
 ## Running it locally
 
-You need Python 3 and tippecanoe. tippecanoe isn't packaged for Fedora; build it from source:
+You need Python 3 and tippecanoe, and for the vector base maps the [pmtiles CLI](https://github.com/protomaps/go-pmtiles/releases) (a single binary). tippecanoe isn't packaged for Fedora; build it from source:
 
 ```bash
 git clone --depth 1 --branch 2.79.0 https://github.com/felt/tippecanoe.git
 cd tippecanoe && make -j tippecanoe   # needs sqlite and zlib headers (sqlite-devel, zlib-ng-compat-devel)
 ```
 
-Build the tiles (about 5 minutes, mostly waiting on BLM's server):
+Build the data (about 5 minutes, mostly waiting on BLM's server):
 
 ```bash
-TIPPECANOE=/path/to/tippecanoe ./data/build.sh
+TIPPECANOE=/path/to/tippecanoe PMTILES=/path/to/pmtiles ./data/build.sh
 ```
+
+Without the pmtiles CLI (or with `SKIP_BASEMAP=1`) the base map step is skipped, and the page offers only the two USGS base maps.
 
 Then serve the folder with a server that supports range requests. Python's `http.server` doesn't, so use:
 
@@ -60,17 +62,19 @@ npm run smoke          # needs ../oregon.pmtiles from data/build.sh
 |---|---|
 | `index.html` | the page: header, map box, lookup panel, about |
 | `style.css` | the early-web look: Times, white, web-safe colors, square edges |
-| `map.js` | MapLibre setup, layers, base map toggle, click lookup and panel |
+| `map.js` | MapLibre setup, click and GPS lookups, the panel, share links |
+| `basemaps.js` | the five base maps, the layers control, keys 1–5 and peek |
+| `hash.js` | reading and writing values in the URL hash |
 | `land.js` | agency colors, code-to-name tables, and the BLM/USFS/ODF camping rules text |
 | `data/fetch.py` | downloads polygons from BLM (standard library only) |
-| `data/build.sh` | fetch, then tile into `oregon.pmtiles`, and write the data date to `data.json` |
+| `data/build.sh` | fetch and tile into `oregon.pmtiles`, cut `basemap.pmtiles` from Protomaps, write `data.json` |
 | `tests/smoke.js` | headless smoke test |
 | `docs/DESIGN.md` | design decisions and the milestone plan |
 
 ## Sources
 
 - Land status: BLM Oregon, [BLM_OR_Ownership](https://gis.blm.gov/orarcgis/rest/services/Land_Status/BLM_OR_Ownership/MapServer); Oregon Department of Forestry, [state forest managed lands](https://services.arcgis.com/uUvqNMGPm7axC2dD/arcgis/rest/services/StateForests_OwnershipManagedLands_View/FeatureServer)
-- Base maps: [USGS The National Map](https://www.usgs.gov/programs/national-geospatial-program/national-map)
+- Base maps: [Protomaps](https://protomaps.com) with [OpenStreetMap](https://openstreetmap.org/copyright) data, [USGS The National Map](https://www.usgs.gov/programs/national-geospatial-program/national-map) imagery, and [elevation tiles](https://registry.opendata.aws/terrain-tiles/) from AWS Open Data (Mapzen, USGS 3DEP) for hillshade
 - Camping rules: [BLM camping](https://www.blm.gov/camping), the 2005 Oregon/Washington supplementary rules [70 FR 48584](https://www.govinfo.gov/content/pkg/FR-2005-08-18/pdf/05-16162.pdf), [USFS dispersed camping](https://www.fs.usda.gov/visit/know-before-you-go), and ODF's [camping page](https://www.oregon.gov/odf/recreation/Pages/camp.aspx) and [OAR 629-025](https://secure.sos.state.or.us/oard/displayDivisionRules.action?selectedDivision=2830)
 
 **Rumbo shows who manages land, not whether a spot is open.** Check posted closures, [fire restrictions](https://www.blm.gov/orwafire) and legal access before you head out.

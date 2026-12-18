@@ -5,6 +5,8 @@
 
 import * as maplibregl from "./vendor/maplibre-gl.mjs";
 import { AGENCIES, agencyName, landOrigin, placeName, RULES } from "./land.js";
+import { BASES, buildStyle, initialBase, setupBaseSwitching } from "./basemaps.js";
+import { getHashParam, setHashParam } from "./hash.js";
 
 const OREGON = [[-124.7, 41.9], [-116.4, 46.3]];
 const PRECISE_ZOOM = 10; // below this, small parcels are simplified away
@@ -16,20 +18,18 @@ const phone = window.matchMedia("(max-width: 600px)");
 const protocol = new pmtiles.Protocol();
 maplibregl.addProtocol("pmtiles", protocol.tile);
 
-const usgs = (service) => ({
-  type: "raster",
-  tiles: [`https://basemap.nationalmap.gov/arcgis/rest/services/${service}/MapServer/tile/{z}/{y}/{x}`],
-  tileSize: 256,
-  maxzoom: 16,
-  attribution: '<a href="https://www.usgs.gov/programs/national-geospatial-program/national-map">USGS The National Map</a>',
-});
-
-/** ["match", ["get", "agency"], "BLM", c1, "USFS", c2, ..., fallback] */
-const byAgency = (key) => [
-  "match", ["get", "agency"],
-  ...Object.entries(AGENCIES).flatMap(([code, a]) => [code, a[key]]),
-  "#888888",
-];
+// Base map: our Oregon cut of Protomaps, unless ?basemap=URL overrides it.
+// Without the file, only the USGS base maps (relief, satellite) are offered.
+const landUrl = new URL("oregon.pmtiles", location.href).href;
+// data.json (written by data/build.sh) says when the data was built and whether
+// the base map file exists.
+const meta = await fetch("data.json").then((r) => r.json()).catch(() => ({}));
+const override = new URLSearchParams(location.search).get("basemap");
+const basemapUrl = new URL(override ?? "basemap.pmtiles", location.href).href;
+const haveBasemap = Boolean(override || meta.basemap);
+const styleOptions = { landUrl, basemapUrl: haveBasemap ? basemapUrl : null };
+const available = BASES.filter((b) => haveBasemap || !b.vector).map((b) => b.id);
+const startBase = initialBase(available);
 
 const map = new maplibregl.Map({
   container: "map",
@@ -37,37 +37,7 @@ const map = new maplibregl.Map({
   maxBounds: [[-130, 39], [-110, 49]],
   hash: "map",
   attributionControl: { compact: true },
-  style: {
-    version: 8,
-    sources: {
-      topo: usgs("USGSTopo"),
-      sat: usgs("USGSImageryOnly"),
-      land: { type: "vector", url: "pmtiles://" + new URL("oregon.pmtiles", location.href).href },
-    },
-    layers: [
-      { id: "topo", type: "raster", source: "topo" },
-      { id: "sat", type: "raster", source: "sat", layout: { visibility: "none" } },
-      {
-        id: "land-fill",
-        type: "fill",
-        source: "land",
-        "source-layer": "land",
-        paint: {
-          "fill-antialias": false, // otherwise seams show between adjacent parcels
-          "fill-color": byAgency("color"),
-          "fill-opacity": ["interpolate", ["linear"], ["zoom"], 5, 0.5, 12, 0.35],
-        },
-      },
-      {
-        id: "land-line",
-        type: "line",
-        source: "land",
-        "source-layer": "land",
-        minzoom: PRECISE_ZOOM,
-        paint: { "line-color": byAgency("line"), "line-width": 1 },
-      },
-    ],
-  },
+  style: buildStyle({ ...styleOptions, baseId: startBase }),
 });
 window.__map = map; // handy from the devtools console, and used by tests
 
@@ -78,6 +48,7 @@ const geolocate = new maplibregl.GeolocateControl({
 });
 map.addControl(geolocate, "top-right");
 map.addControl(new maplibregl.ScaleControl({ unit: "imperial" }), "bottom-left");
+map.once("load", () => setupBaseSwitching(map, { styleOptions, available, initial: startBase }));
 
 // Phones: the map sits between the top bar and the collapsed sheet.
 const root = document.documentElement;
@@ -97,17 +68,7 @@ function whenIdle(fn) {
   else map.once("idle", fn);
 }
 
-// ---- Header: base map, locate, about ----------------------------------------
-
-function setBase(which) {
-  map.setLayoutProperty("topo", "visibility", which === "topo" ? "visible" : "none");
-  map.setLayoutProperty("sat", "visibility", which === "sat" ? "visible" : "none");
-  document.getElementById("base-topo").setAttribute("aria-pressed", which === "topo");
-  document.getElementById("base-sat").setAttribute("aria-pressed", which === "sat");
-}
-document.getElementById("base-topo").addEventListener("click", () => setBase("topo"));
-document.getElementById("base-sat").addEventListener("click", () => setBase("sat"));
-document.getElementById("locate").addEventListener("click", () => geolocate.trigger());
+// ---- Header: about ----------------------------------------------------------
 
 document.getElementById("about-link").addEventListener("click", (e) => {
   e.preventDefault(); // keep the map position in the URL hash
@@ -117,11 +78,11 @@ document.getElementById("about-link").addEventListener("click", (e) => {
 document.getElementById("about-close").addEventListener("click", () =>
   document.body.classList.remove("about-open"));
 
-fetch("data.json").then((r) => r.json()).then(({ built }) => {
-  const date = new Date(built + "T12:00:00Z").toLocaleDateString("en-US",
+if (meta.built) {
+  const date = new Date(meta.built + "T12:00:00Z").toLocaleDateString("en-US",
     { month: "short", day: "numeric", year: "numeric" });
   document.getElementById("data-date").textContent = `Land data from ${date}.`;
-}).catch(() => {});
+}
 
 // ---- Lookups -----------------------------------------------------------------
 
@@ -200,27 +161,22 @@ function backToMe() {
 
 // ---- Share links: the URL hash carries the pin ---------------------------------
 
-function hashParams() {
-  return new URLSearchParams(location.hash.slice(1));
-}
 function setPin(lngLat) {
-  const params = hashParams();
   shownPin = lngLat ? `${lngLat.lat.toFixed(5)},${lngLat.lng.toFixed(5)}` : null;
-  if (shownPin) params.set("pin", shownPin);
-  else params.delete("pin");
-  history.replaceState(history.state, "", "#" + decodeURIComponent(params.toString()));
+  setHashParam("pin", shownPin);
 }
 function shareUrl(lngLat) {
   const lat = lngLat.lat.toFixed(5), lng = lngLat.lng.toFixed(5);
   const z = Math.max(SHARE_ZOOM, Math.round(map.getZoom()));
-  return `${location.origin}${location.pathname}#map=${z}/${lat}/${lng}&pin=${lat},${lng}`;
+  const base = getHashParam("base");
+  return `${location.origin}${location.pathname}#map=${z}/${lat}/${lng}&pin=${lat},${lng}${base ? `&base=${base}` : ""}`;
 }
 
 // A shared link opens on its pin, whether it loads fresh or is pasted into an
 // open tab (which only changes the hash).
 let shownPin = null;
 function openPin() {
-  const raw = hashParams().get("pin");
+  const raw = getHashParam("pin");
   const pin = raw?.split(",").map(Number);
   if (!pin || pin.length !== 2 || pin.some(isNaN) || raw === shownPin) return;
   shownPin = raw;

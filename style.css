@@ -28,8 +28,6 @@ nav button:hover, button.link:hover { color: black; }
 h1 { font-size: 32px; font-weight: normal; margin: 0; }
 nav { line-height: 1.8; }
 nav a, nav button { margin-right: 12px; }
-nav button[aria-pressed="true"] { color: black; }
-nav button[aria-pressed="true"]::before { content: "→ "; }
 
 .legend { margin: 4px 0 8px; }
 .swatch {
@@ -56,6 +54,28 @@ nav button[aria-pressed="true"]::before { content: "→ "; }
 #about h2 { font-size: 16px; }
 
 .phone-only { display: none; }
+
+/* Base map panel: opens beside the map controls. */
+.base-panel {
+  position: absolute; top: 10px; right: 54px; z-index: 3;
+  background: white; border: 1px solid black; padding: 4px;
+  display: flex; flex-direction: column; gap: 2px;
+  font-family: Arial, Helvetica, sans-serif; font-size: 13px;
+}
+.base-row {
+  display: flex; align-items: center; gap: 8px; width: 210px;
+  font: inherit; color: blue; background: white; border: 1px solid transparent;
+  padding: 3px; cursor: pointer; text-align: left;
+}
+.base-row:hover { color: black; }
+.base-row[aria-pressed="true"] { color: black; border-color: black; }
+.base-row[aria-pressed="true"] span::before { content: "→ "; }
+.base-row:disabled { color: gray; cursor: default; }
+.base-row span { flex: 1; }
+.base-thumb { width: 64px; height: 44px; border: 1px solid black; flex: none; background: #eee; }
+kbd { font-family: "Courier New", monospace; font-size: 12px; color: gray; }
+.base-ctrl button[aria-pressed="true"] { background: black; color: white; }
+.base-ctrl button svg { display: block; margin: auto; }
 
 /* Square off MapLibre's controls to match. */
 .maplibregl-ctrl-group { border-radius: 0; box-shadow: none; border: 1px solid black; }

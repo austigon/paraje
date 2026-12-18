@@ -1,28 +1,56 @@
 #!/usr/bin/env bash
-# Build oregon.pmtiles and data.json (in the repo root) from BLM's and ODF's
-# live services.
-# Needs python3 and tippecanoe on PATH (or TIPPECANOE=/path/to/tippecanoe).
+# Build the site's data files in the repo root:
+#   oregon.pmtiles   land parcels (layer "land") and agency outlines (layer "edges"),
+#                    from BLM's and ODF's live services
+#   basemap.pmtiles  Oregon cut out of the latest Protomaps daily build
+#                    (OpenStreetMap data), for the vector base maps
+#   data.json        the build date, shown on the page
+#
+# Needs python3 and tippecanoe (or TIPPECANOE=/path), and for the base map the
+# pmtiles CLI from https://github.com/protomaps/go-pmtiles (or PMTILES=/path).
+# SKIP_BASEMAP=1 skips the base map; BASEMAP_MAXZOOM sets its detail (default 15).
 set -euo pipefail
 
 cd "$(dirname "$0")"
 TIPPECANOE="${TIPPECANOE:-tippecanoe}"
+PMTILES="${PMTILES:-pmtiles}"
 
-python3 fetch.py land.geojsonseq
+# ---- Land ----
+python3 fetch.py land.geojsonseq edges.geojsonseq
 
 "$TIPPECANOE" \
   -o ../oregon.pmtiles --force \
-  -l land \
   -n "Rumbo: BLM, USFS and ODF land in Oregon" \
   -A 'Land status: <a href="https://gis.blm.gov/orarcgis/rest/services/Land_Status">BLM Oregon</a>, <a href="https://www.oregon.gov/odf/aboutodf/pages/mapsdata.aspx">ODF</a>' \
+  -L land:land.geojsonseq \
+  -L edges:edges.geojsonseq \
   -Z4 -z14 \
   --read-parallel --quiet \
   --detect-shared-borders \
   --coalesce-densest-as-needed \
-  --simplify-only-low-zooms \
-  land.geojsonseq
+  --simplify-only-low-zooms
+
+# ---- Base map ----
+if [[ "${SKIP_BASEMAP:-}" == 1 ]]; then
+  echo "skipping base map (SKIP_BASEMAP=1)"
+elif ! command -v "$PMTILES" >/dev/null; then
+  echo "skipping base map: pmtiles CLI not found (see header of this script)" >&2
+else
+  # Daily builds are named YYYYMMDD; use the newest one that exists.
+  for days_ago in 0 1 2 3 4 5 6; do
+    day=$(date -u -d "-$days_ago day" +%Y%m%d)
+    if curl -sfI "https://build.protomaps.com/$day.pmtiles" >/dev/null; then break; fi
+  done
+  echo "extracting Oregon from Protomaps build $day"
+  "$PMTILES" extract "https://build.protomaps.com/$day.pmtiles" ../basemap.pmtiles \
+    --bbox=-125.2,41.6,-116.0,46.6 \
+    --maxzoom="${BASEMAP_MAXZOOM:-15}"
+fi
 
 # The page shows this date as "land data from …".
-printf '{"built":"%s"}\n' "$(date -u +%Y-%m-%d)" > ../data.json
+# It also tells the page whether the base map file exists.
+basemap=false; [[ -f ../basemap.pmtiles ]] && basemap=true
+printf '{"built":"%s","basemap":%s}\n' "$(date -u +%Y-%m-%d)" "$basemap" > ../data.json
 
-ls -lh ../oregon.pmtiles
+ls -lh ../*.pmtiles
 cat ../data.json

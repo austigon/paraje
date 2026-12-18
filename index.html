@@ -9,15 +9,13 @@
 <link rel="stylesheet" href="vendor/maplibre-gl.css">
 <link rel="stylesheet" href="style.css">
 <script src="vendor/pmtiles.js"></script>
+<script src="vendor/protomaps-basemaps.js"></script>
 <script type="module" src="map.js"></script>
 </head>
 <body>
 <header id="topbar">
   <h1>Rumbo</h1>
   <nav class="arial">
-    <button type="button" id="base-topo" aria-pressed="true">topo</button>
-    <button type="button" id="base-sat" aria-pressed="false">satellite</button>
-    <button type="button" id="locate" class="desktop-only">locate me</button>
     <a href="#about" id="about-link">about</a>
   </nav>
 </header>
@@ -51,11 +49,13 @@
   Rumbo (Spanish for <i>heading</i>) shows where the Bureau of Land Management, the
   U.S. Forest Service and the Oregon Department of Forestry manage land in Oregon, so you can find a spot.</p>
   <p>Tap the map to see who manages a spot and the rules that apply, or use the
-  location button to check where you're standing.</p>
+  location button to check where you're standing. The layers button switches base
+  maps (keys 1–5 on a keyboard); hold the eye button, or the space bar, to peek at satellite.</p>
   <p>Land status comes from
   <a href="https://gis.blm.gov/orarcgis/rest/services/Land_Status/BLM_OR_Ownership/MapServer">BLM Oregon</a>
   and <a href="https://www.oregon.gov/odf/aboutodf/pages/mapsdata.aspx">ODF</a>, refreshed monthly.
-  Base maps are from the
+  Base maps are from <a href="https://protomaps.com">Protomaps</a>
+  (<a href="https://openstreetmap.org/copyright">OpenStreetMap</a> data) and the
   <a href="https://www.usgs.gov/programs/national-geospatial-program/national-map">USGS National Map</a>.</p>
   <p><b>Rumbo shows who manages land, not whether a spot is open.</b>
   Check posted closures, fire restrictions and legal access before you head out.</p>

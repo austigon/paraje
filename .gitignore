@@ -2,3 +2,4 @@ data/*.geojsonseq
 *.pmtiles
 node_modules/
 data.json
+basemap.pmtiles
